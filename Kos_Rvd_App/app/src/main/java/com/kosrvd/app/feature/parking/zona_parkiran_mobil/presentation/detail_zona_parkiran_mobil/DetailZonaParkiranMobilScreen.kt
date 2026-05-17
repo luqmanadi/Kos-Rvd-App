@@ -106,6 +106,30 @@ fun DetailZonaParkiranMobilScreen(
             )
         }
 
+        if (detailZonaParkiranMobilUiState.showDialogInfoCannotDeleteZonaParkirByStatusKosong){
+            GeneralDialogOnlyDismissDanger(
+                title = stringResource(R.string.title_dialog_cannot_delete_zone_parking),
+                description1 = buildAnnotatedString {
+                    append("Zona parkir  ini tidak dapat dihapus dikarenakan ")
+                    withStyle(style = SpanStyle(
+                        fontWeight = FontWeight.Bold
+                    )){
+                        append("masih digunakan ")
+                    }
+                    append("oleh penyewa PARKIR HARIAN")
+                },
+                description2 = buildAnnotatedString {
+                    withStyle(style = SpanStyle(
+                        fontWeight = FontWeight.Bold
+                    )){
+                        append("Akhiri sewa parkir ini terlebih dahulu ")
+                    }
+                    append("apabila ingin menghapus kamar ini.")
+                },
+                onDismiss = { detailZonaParkiranMobilActions(DetailZonaParkiranMobilActions.DismissDialogDeleteZonaParkirStatusKosong) }
+            )
+        }
+
         if (detailZonaParkiranMobilUiState.detailZonaParkiranMobilUi?.status == Constant.KOSONG){
             if (detailZonaParkiranMobilUiState.showDialogDeleteZonaParkir){
                 GeneralDialogConfirmationDanger(

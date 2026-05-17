@@ -73,14 +73,14 @@ fun NavGraphBuilder.kamarGraph(
                 customToasHostState = customToastHostState,
                 CustomToastResultConfig(
                     key = Constant.ADD_KAMAR_KEY,
-                    message = "KAMAR BERHASIL DIBUAT"
+                    message = "KAMAR BERHASIL DITAMBAHKAN"
                 ),
                 CustomToastResultConfig(
                     key = Constant.DELETE_KAMAR_KEY,
                     message = "KAMAR BERHASIL DIHAPUS"
                 )
             ){
-                colorShowBanner = if (customToastHostState.currentMessage == "KAMAR BERHASIL DIBUAT") {
+                colorShowBanner = if (customToastHostState.currentMessage == "KAMAR BERHASIL DITAMBAHKAN") {
                     Color(0xFF006877)
                 } else {
                     Color(0xFFBA1A1A)

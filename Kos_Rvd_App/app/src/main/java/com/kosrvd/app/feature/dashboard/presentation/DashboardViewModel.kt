@@ -19,7 +19,7 @@ sealed interface DashboardEvent {
 
     data object NavigateToPenyewaan: DashboardEvent
     data object NavigateToAkunPengguna: DashboardEvent
-    data object NavigateToRiwayatParkirMobil: DashboardEvent
+    data object NavigateToParkirHarianMobil: DashboardEvent
     data object NavigateToZonaParkir: DashboardEvent
     data object NavigateToKamar: DashboardEvent
     data object NavigateToListResident : DashboardEvent
@@ -32,7 +32,7 @@ sealed interface DashboardEvent {
 sealed interface DashboardActions {
     data object NavigateToPenyewaan: DashboardActions
     data object NavigateToAkunPengguna: DashboardActions
-    data object NavigateToRiwayatParkirMobil: DashboardActions
+    data object NavigateToParkirHarianMobil: DashboardActions
     data object NavigateToZonaParkir: DashboardActions
     data object NavigateToKamar: DashboardActions
     data object NavigateToListResident : DashboardActions
@@ -73,7 +73,7 @@ class DashboardViewModel @Inject constructor(
             DashboardActions.NavigateToAkunPengguna -> navigateToAkunPengguna()
             DashboardActions.NavigateToKamar -> navigateToKamar()
             DashboardActions.NavigateToPenyewaan -> navigateToPenyewaan()
-            DashboardActions.NavigateToRiwayatParkirMobil -> navigateToRiwayatParkirMobil()
+            DashboardActions.NavigateToParkirHarianMobil -> navigateToParkirHarianMobil()
             DashboardActions.NavigateToZonaParkir -> navigateToZonaParkir()
             DashboardActions.CloseDialogRationale -> closeDialogRationale()
             DashboardActions.OpenDialogRationale -> openDialogRationale()
@@ -94,9 +94,9 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    private fun navigateToRiwayatParkirMobil() {
+    private fun navigateToParkirHarianMobil() {
         viewModelScope.launch {
-            _events.send(DashboardEvent.NavigateToRiwayatParkirMobil)
+            _events.send(DashboardEvent.NavigateToParkirHarianMobil)
         }
     }
 

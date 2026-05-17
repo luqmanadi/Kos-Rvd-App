@@ -79,7 +79,7 @@ fun MainGraph(
                     is DashboardEvent.NavigateToPenyewaan -> {
                         rootNavController.navigate(NavigationGraph.PenyewaanGraph)
                     }
-                    is DashboardEvent.NavigateToRiwayatParkirMobil -> {
+                    is DashboardEvent.NavigateToParkirHarianMobil -> {
                         rootNavController.navigate(NavigationGraph.ParkiranHarianMobilGraph)
                     }
                     is DashboardEvent.NavigateToZonaParkir -> {

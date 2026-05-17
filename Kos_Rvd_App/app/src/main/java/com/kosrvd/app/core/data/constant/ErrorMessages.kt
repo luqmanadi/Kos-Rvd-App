@@ -92,5 +92,6 @@ object ErrorMessages {
     const val ZONA_PARKIRAN_MOBIL_MAPPING_ERROR = "Gagal memproses data zona parkir mobil"
     const val ZONA_PARKIRAN_MOBIL_NOT_FOUND = "Data zona parkir mobil tidak ditemukan"
     const val ZONA_PARKIRAN_TERPAKAI = "Nama Zona Parkir sudah terpakai"
+    const val ZONA_PARKIRAN_DIPAKAI_TIDAK_BISA_DIHAPUS = "Zona Parkiran ini dipakai parkir harian, maka dari itu tidak dapat dihapus"
 
 }

@@ -7,5 +7,6 @@ data class DetailZonaParkiranMobilUiState(
     val detailZonaParkiranMobilUi: ZonaParkiran? = null,
     val loadError: String? = null,
     val showDialogDeleteZonaParkir: Boolean = false,
-    val buttonDeleteIsLoading: Boolean = false
+    val buttonDeleteIsLoading: Boolean = false,
+    val showDialogInfoCannotDeleteZonaParkirByStatusKosong: Boolean = false
 )

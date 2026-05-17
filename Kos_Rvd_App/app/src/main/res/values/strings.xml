@@ -259,7 +259,7 @@
     <string name="list_rental">Daftar Penyewaan</string>
     <string name="list_room">Daftar Kamar</string>
     <string name="detail_room">Detail Kamar</string>
-    <string name="create_room">Buat Kamar</string>
+    <string name="create_room">Tambah Kamar</string>
     <string name="add_rental">Tambah Penyewa</string>
     <string name="list_of_electronic_device_use">Daftar Pemakai Alat Elektronik</string>
     <string name="monthly_electronic_device_use">Pemakaian Alat Elektronik Bulanan</string>
@@ -363,7 +363,7 @@
     <string name="bill_need_verification">Tagihan Perlu Verifikasi</string>
     <string name="new_report_complaint">Keluhan Baru</string>
     <string name="empty_room">Kamar Kosong</string>
-    <string name="title_success_make_a_rental">Buat Penyewaan Berhasil!</string>
+    <string name="title_success_make_a_rental">Tambah Penyewaan Berhasil!</string>
     <string name="choose_reset_password">Pilih Reset Password</string>
     <string name="password_confirmations">Konfirmasi Password</string>
     <string name="description_password_confirmation">Silakan masukkan kata sandi Anda untuk melanjutkan proses penggantian email.</string>
@@ -402,8 +402,8 @@
     <string name="edit_tarif_and_capacity_room">Edit Tarif dan Kapasitas Kamar</string>
     <string name="edit_facility_room">Edit Fasilitas Kamar</string>
     <string name="edit_pemakaian_alat_elektronik_gratis">Edit Pemakaian Alat Elektronik</string>
-    <string name="title_create_new_room">Buat Kamar Baru</string>
-    <string name="description_create_new_room">Lengkapi data berikut untuk membuat data kamar baru.</string>
+    <string name="title_create_new_room">Tambah Kamar Baru</string>
+    <string name="description_create_new_room">Lengkapi data berikut untuk menambah data kamar baru.</string>
     <string name="choose_capacity_room">Pilih Kapasitas Kamar</string>
     <string name="bill_per_people">Tarif Kamar per Orang</string>
     <string name="bill_one_people">Tarif Satu Orang</string>
@@ -451,6 +451,7 @@
     <string name="title_edit_data_parking_zone_name">Zona parkiran yang diedit</string>
     <string name="daily_parking_car">Parkir Harian Mobil</string>
     <string name="title_usage_parking_daily">Daftar Parkir Harian</string>
+    <string name="parking_daily_car">Parkir Harian Mobil</string>
     <string name="add_wearer">Tambah Pemakai</string>
     <string name="information_usage_parking_daily">Informasi Pemakaian Parkir</string>
     <string name="id_parking_car_daily">ID Parkir Harian Mobil</string>

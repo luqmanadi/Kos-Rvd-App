@@ -5,9 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kosrvd.app.core.domain.usecase.CheckNetworkUseCase
+import com.kosrvd.app.core.domain.utils.DataError
 import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.core.domain.utils.onSuccess
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.repository.ZonaParkiranMobilRepository
+import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.usecase.DeleteParkingZoneUseCase
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.utils.TypeEditZonaParkir
 import com.kosrvd.app.presentation.navigation.NavigationScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -43,11 +45,13 @@ sealed interface DetailZonaParkiranMobilActions {
     data object NavigateToEditDailyCosts: DetailZonaParkiranMobilActions
     data object ShowDialogDeleteZonaParkir: DetailZonaParkiranMobilActions
     data object DismissDialogDeleteZonaParkir: DetailZonaParkiranMobilActions
+    data object DismissDialogDeleteZonaParkirStatusKosong: DetailZonaParkiranMobilActions
 }
 
 @HiltViewModel
 class DetailZonaParkiranMobilViewModel @Inject constructor(
     private val zonaParkiranMobilRepository: ZonaParkiranMobilRepository,
+    private val deleteParkingZoneUseCase: DeleteParkingZoneUseCase,
     private val savedStateHandle: SavedStateHandle,
     private val checkNetworkUseCase: CheckNetworkUseCase
 ): ViewModel() {
@@ -74,7 +78,12 @@ class DetailZonaParkiranMobilViewModel @Inject constructor(
             DetailZonaParkiranMobilActions.NavigateToEditZoneName -> navigateToEditZoneName()
             DetailZonaParkiranMobilActions.ShowDialogDeleteZonaParkir -> showDialogDeleteZonaParkir()
             DetailZonaParkiranMobilActions.TryAgain -> loadDetailZonaParkiranMobil()
+            DetailZonaParkiranMobilActions.DismissDialogDeleteZonaParkirStatusKosong -> dismissDialogDeleteZonaParkirStatusKosong()
         }
+    }
+
+    private fun dismissDialogDeleteZonaParkirStatusKosong() {
+        _state.update { it.copy(showDialogInfoCannotDeleteZonaParkirByStatusKosong = false) }
     }
 
     private fun showDialogDeleteZonaParkir() {
@@ -156,7 +165,7 @@ class DetailZonaParkiranMobilViewModel @Inject constructor(
             }
             val idZonaParkir = _state.value.detailZonaParkiranMobilUi?.idZonaParkir ?: ""
 
-            zonaParkiranMobilRepository.deleteZonaParkiranMobil(idZonaParkir)
+            deleteParkingZoneUseCase(idZonaParkir)
                 .onSuccess {
                     _state.update {
                         it.copy(
@@ -167,13 +176,23 @@ class DetailZonaParkiranMobilViewModel @Inject constructor(
                     _events.send(DetailZonaParkiranMobilEvents.NavigateBackToSendMessageDeleteZonaParkir)
                 }
                 .onError {result ->
-                    _state.update {
-                        it.copy(
-                            buttonDeleteIsLoading = false,
-                            showDialogDeleteZonaParkir = false
-                        )
+                    if (result == DataError.ZONA_PARKIRAN_DIPAKAI_TIDAK_BISA_DIHAPUS){
+                        _state.update {
+                            it.copy(
+                                buttonDeleteIsLoading = false,
+                                showDialogDeleteZonaParkir = false,
+                                showDialogInfoCannotDeleteZonaParkirByStatusKosong = true
+                            )
+                        }
+                    } else {
+                        _state.update {
+                            it.copy(
+                                buttonDeleteIsLoading = false,
+                                showDialogDeleteZonaParkir = false
+                            )
+                        }
+                        _events.send(DetailZonaParkiranMobilEvents.ShowSnackBarError(result.message))
                     }
-                    _events.send(DetailZonaParkiranMobilEvents.ShowSnackBarError(result.message))
                 }
         }
     }

@@ -160,7 +160,7 @@ fun ContentDashboard(
             item { Spacer(Modifier.height(20.dp)) }
             item(key = "admin_menu_dashboard"){
                 MenuDashboardAdminSection(
-                    navigateToParkiranHarianMobil = { dashboardActions(DashboardActions.NavigateToRiwayatParkirMobil) },
+                    navigateToParkiranHarianMobil = { dashboardActions(DashboardActions.NavigateToParkirHarianMobil) },
                     navigateToPenyewaan = { dashboardActions(DashboardActions.NavigateToPenyewaan) },
                     navigateToKamar = { dashboardActions(DashboardActions.NavigateToKamar) },
                     navigateToPengumuman = { dashboardActions(DashboardActions.NavigateToAnnouncement) },
@@ -188,7 +188,8 @@ fun ContentDashboard(
             item(key = "penghuni_menu_dashboard") {
                 MenuDashboardPenghuniSection(
                     navigateToPenghuni = { dashboardActions(DashboardActions.NavigateToListResident) },
-                    navigateToPengumuman = { dashboardActions(DashboardActions.NavigateToAnnouncement) }
+                    navigateToPengumuman = { dashboardActions(DashboardActions.NavigateToAnnouncement) },
+                    navigateToParkiranHarianMobil = { dashboardActions(DashboardActions.NavigateToParkirHarianMobil)}
                 )
             }
         }
@@ -330,22 +331,28 @@ private fun InfoStatistikSection(
 @Composable
 private fun MenuDashboardPenghuniSection(
     modifier: Modifier = Modifier,
+    navigateToParkiranHarianMobil: () -> Unit,
     navigateToPenghuni: () -> Unit,
     navigateToPengumuman: () -> Unit
 ) {
-    Row(modifier.fillMaxWidth()) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
         MenuDashboardLargeCard(
             onClick = navigateToPenghuni,
             modifier = Modifier.weight(1f),
             title = stringResource(R.string.list_residents),
             icon = painterResource(R.drawable.ic_penghuni)
         )
-        Spacer(Modifier.width(16.dp))
         MenuDashboardLargeCard(
             onClick = navigateToPengumuman,
             modifier = Modifier.weight(1f),
             title = stringResource(R.string.announcement),
             icon = painterResource(R.drawable.ic_pengumuman)
+        )
+        MenuDashboardLargeCard(
+            onClick = navigateToParkiranHarianMobil,
+            modifier = Modifier.weight(1f),
+            title = stringResource(R.string.parking_daily_car),
+            icon = painterResource(R.drawable.ic_pemakaian_parkiran)
         )
     }
 }
@@ -435,14 +442,14 @@ private fun DashboardScreenPreview() {
             numberOfNewComplaints = "1",
             numberOfEmptyRooms = "1"
         )
-        PenghuniDashboardUi(
+        val penghuniDashboardUi = PenghuniDashboardUi(
             lastBill = lastBill
         )
         val dashboardUiState = DashboardUiState(
             isLoading = false,
             loadError = null,
-            penghuniDashboardUi = null,
-            adminDashboardUi = adminDashboardUi
+            penghuniDashboardUi = penghuniDashboardUi,
+            adminDashboardUi = null
         )
         DashboardScreen(
             dashboardUiState = dashboardUiState,

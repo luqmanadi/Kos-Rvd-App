@@ -506,7 +506,9 @@ fun RootNavGraph(
                     message = "PASSWORD BERHASIL DIPERBARUI"
                 )
             ){
-                colorShowBanner = if (customToastHostState.currentMessage == "PASSWORD BERHASIL DIPERBARUI") {
+                colorShowBanner = if (customToastHostState.currentMessage == "PASSWORD BERHASIL DIPERBARUI" ||
+                    customToastHostState.currentMessage == "Email Reset Password berhasil dikirim"
+                    ) {
                     Color(0xFF006877)
                 } else {
                     Color(0xFFBA1A1A)

@@ -390,6 +390,18 @@ class EditKamarViewModel @Inject constructor(
                 TypeEditKamar.EDIT_FASILITAS_KAMAR -> {
                     val dataFasilitasKamar = _state.value.fasilitasKamar
 
+                    if (dataFasilitasKamar.isEmpty()){
+                        _state.update {
+                            it.copy(
+                                isButtonLoading = false
+                            )
+                        }
+                        _events.send(
+                            EditKamarEvents.ShowSnackBarError("Fasilitas Kamar tidak boleh kosong")
+                        )
+                        return@launch
+                    }
+
                     kamarRepository.updateFasilitasKamar(
                         idKamar = idKamar,
                         fasilitasKamarBaru = dataFasilitasKamar

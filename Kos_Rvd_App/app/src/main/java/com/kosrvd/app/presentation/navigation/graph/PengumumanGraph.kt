@@ -1,6 +1,5 @@
 package com.kosrvd.app.presentation.navigation.graph
 
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,8 +14,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import com.kosrvd.app.core.data.constant.Constant
 import com.kosrvd.app.core.domain.utils.rememberCustomToastHostState
-import com.kosrvd.app.presentation.navigation.NavigationGraph
-import com.kosrvd.app.presentation.navigation.NavigationScreen
 import com.kosrvd.app.core.presentation.utils.CustomToastResultConfig
 import com.kosrvd.app.core.presentation.utils.ObserveAsEvents
 import com.kosrvd.app.core.presentation.utils.ObserveCustomToastResults
@@ -27,6 +24,8 @@ import com.kosrvd.app.feature.announcement.presentation.buat_pengumuman.BuatPeng
 import com.kosrvd.app.feature.announcement.presentation.list_pengumuman.PengumumanEvents
 import com.kosrvd.app.feature.announcement.presentation.list_pengumuman.PengumumanScreen
 import com.kosrvd.app.feature.announcement.presentation.list_pengumuman.PengumumanViewModel
+import com.kosrvd.app.presentation.navigation.NavigationGraph
+import com.kosrvd.app.presentation.navigation.NavigationScreen
 import kotlinx.coroutines.launch
 
 fun NavGraphBuilder.pengumumanGraph(
@@ -42,6 +41,24 @@ fun NavGraphBuilder.pengumumanGraph(
             val customToastHostState = rememberCustomToastHostState()
             var colorShowBanner by remember {
                 mutableStateOf(Color.Unspecified)
+            }
+
+            ObserveCustomToastResults(
+                navBackStackEntry = it,
+                customToasHostState = customToastHostState,
+                CustomToastResultConfig(
+                    key = Constant.CREATE_PENGUMUMAN_KEY,
+                    message = "Pengumuman berhasil dibuat."
+                )
+            ){
+                colorShowBanner = if (
+                    customToastHostState.currentMessage == "Pengumuman berhasil dibuat." ||
+                    customToastHostState.currentMessage == "Pengumuman berhasil dihapus"
+                    ) {
+                    Color(0xFF006877)
+                } else {
+                    Color(0xFFBA1A1A)
+                }
             }
 
             ObserveAsEvents(pengumumanViewModel.events) { events ->
@@ -66,20 +83,6 @@ fun NavGraphBuilder.pengumumanGraph(
                 }
             }
 
-            ObserveCustomToastResults(
-                navBackStackEntry = it,
-                customToasHostState = customToastHostState,
-                CustomToastResultConfig(
-                    key = Constant.CREATE_PENGUMUMAN_KEY,
-                    message = "Pengumuman berhasil dibuat."
-                )
-            ){
-                colorShowBanner = if (customToastHostState.currentMessage == "Pengumuman berhasil dibuat.") {
-                    Color(0xFF006877)
-                } else {
-                    Color(0xFFBA1A1A)
-                }
-            }
 
             PengumumanScreen(
                 pengumumamUiState = pengumumanUiState,

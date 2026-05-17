@@ -12,13 +12,9 @@ import com.kosrvd.app.feature.parking.parkir_harian_mobil.presentation.models.Li
 import javax.inject.Inject
 
 class GetListParkirHarianMobilUseCase @Inject constructor(
-    private val parkirHarianMobilRepository: ParkirHarianMobilRepository,
-    private val checkNetworkUseCase: CheckNetworkUseCase
+    private val parkirHarianMobilRepository: ParkirHarianMobilRepository
 ) {
     suspend operator fun invoke(): Result<List<ListParkirHarianMobilUi>, DataError> {
-        if (!checkNetworkUseCase()){
-            return Result.Error(DataError.NETWORK_NO_INTERNET)
-        }
         val result = parkirHarianMobilRepository.getAllParkirHarianMobil()
 
         return result.map { listParkir ->
