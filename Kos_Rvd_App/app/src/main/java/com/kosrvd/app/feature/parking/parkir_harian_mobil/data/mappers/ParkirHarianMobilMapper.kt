@@ -7,7 +7,7 @@ fun ParkirHarianMobilDto.toParkirHarianMobil(): ParkirHarianMobil {
     return ParkirHarianMobil(
         idParkirHarianMobil = this.idParkirHarianMobil,
         idZonaParkir = this.idZonaParkir,
-        userName = this.userName,
+        infoPemakai = this.infoPemakai,
         zoneName = this.zoneName,
         numberPlate = this.numberPlate,
         carBrand = this.carBrand,

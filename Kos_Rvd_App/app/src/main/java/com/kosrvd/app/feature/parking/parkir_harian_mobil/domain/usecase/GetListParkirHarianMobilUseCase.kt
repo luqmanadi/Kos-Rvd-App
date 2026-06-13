@@ -2,9 +2,10 @@ package com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase
 
 import com.google.firebase.Timestamp
 import com.kosrvd.app.core.data.constant.Constant
-import com.kosrvd.app.core.domain.usecase.CheckNetworkUseCase
+import com.kosrvd.app.core.data.source.local.SessionStorage
 import com.kosrvd.app.core.domain.utils.DataError
 import com.kosrvd.app.core.domain.utils.Result
+import com.kosrvd.app.core.domain.utils.Role
 import com.kosrvd.app.core.domain.utils.map
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.model.ParkirHarianMobil
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.repository.ParkirHarianMobilRepository
@@ -12,24 +13,34 @@ import com.kosrvd.app.feature.parking.parkir_harian_mobil.presentation.models.Li
 import javax.inject.Inject
 
 class GetListParkirHarianMobilUseCase @Inject constructor(
-    private val parkirHarianMobilRepository: ParkirHarianMobilRepository
+    private val parkirHarianMobilRepository: ParkirHarianMobilRepository,
+    private val sessionStorage: SessionStorage
 ) {
+
+    private lateinit var result: Result<List<ParkirHarianMobil>, DataError>
+
     suspend operator fun invoke(): Result<List<ListParkirHarianMobilUi>, DataError> {
-        val result = parkirHarianMobilRepository.getAllParkirHarianMobil()
+        val sessionStorage = sessionStorage.getAuthInfo()
+
+        result = if (sessionStorage.role != Role.ADMIN){
+            parkirHarianMobilRepository.getAllParkirHarianMobil()
+        } else {
+            parkirHarianMobilRepository.getAllParkirHarianByIdPenghuni(sessionStorage.idAkun)
+        }
 
         return result.map { listParkir ->
             val now = Timestamp.now()
 
             val mappedList = listParkir
                 .filter { data ->
-                    data.userName.isNotBlank() && data.zoneName.isNotBlank() && data.numberPlate.isNotBlank()
+                    data.infoPemakai.name.isNotBlank() && data.zoneName.isNotBlank() && data.numberPlate.isNotBlank()
                 }
                 .map { data ->
                     val calculatedStatus = determineStatus(data, now)
 
                     ListParkirHarianMobilUi(
                         idParkirHarianMobil = data.idParkirHarianMobil,
-                        userName = data.userName,
+                        userName = data.infoPemakai.name,
                         zoneName = data.zoneName,
                         numberPlate = data.numberPlate,
                         status = calculatedStatus

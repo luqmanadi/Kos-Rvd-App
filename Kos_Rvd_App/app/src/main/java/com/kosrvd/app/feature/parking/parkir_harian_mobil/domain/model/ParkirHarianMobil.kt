@@ -1,11 +1,12 @@
 package com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.model
 
 import com.google.firebase.Timestamp
+import com.kosrvd.app.feature.rental.domain.model.InfoPenghuni
 
 data class ParkirHarianMobil(
     val idParkirHarianMobil: String,
     val idZonaParkir: String,
-    val userName: String,
+    val infoPemakai: InfoPenghuni,
     val zoneName: String,
     val numberPlate: String,
     val carBrand: String,

@@ -37,6 +37,7 @@ object Constant {
     const val TAG_PENGHUNI_REPO = "RepoPenghuni"
 
     // Name Field
+    const val INFO_PEMAKAI_ID_AKUN_FIELD = "infoPemakai.idAkun"
     const val USE_AUTO_REMINDER_FIELD = "useAutoReminder"
     const val USE_GENERATE_OTOMATIS_FIELD = "useGenerateOtomatis"
     const val NAME_FIELD = "name"

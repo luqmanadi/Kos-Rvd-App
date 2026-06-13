@@ -57,6 +57,18 @@ class ParkirHarianMobilRepositoryImpl @Inject constructor (
         }.map { it.toListOfParkirHarianMobil() }
     }
 
+    override suspend fun getAllParkirHarianByIdPenghuni(idAkun: String): Result<List<ParkirHarianMobil>, DataError> {
+        return safeCall {
+            db.collection(Constant.PARKIR_HARIAN_MOBIL_COLLECTION)
+                .whereEqualTo(Constant.INFO_PEMAKAI_ID_AKUN_FIELD,idAkun)
+                .get()
+                .await()
+                .toObjectListOrThrow<ParkirHarianMobilDto>(
+                    mappingErrorMessage = ErrorMessages.PARKIR_HARIAN_MOBIL_MAPPING_ERROR
+                )
+        }.map { it.toListOfParkirHarianMobil() }
+    }
+
     override suspend fun getParkirHarianMobilById(idParkirHarianMobil: String): Result<ParkirHarianMobil, DataError> {
         return safeCall {
             db.collection(Constant.PARKIR_HARIAN_MOBIL_COLLECTION)

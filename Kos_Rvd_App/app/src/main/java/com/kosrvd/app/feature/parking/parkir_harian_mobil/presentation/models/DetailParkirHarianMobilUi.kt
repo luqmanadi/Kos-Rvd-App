@@ -27,7 +27,7 @@ fun ParkirHarianMobil.toDetailParkirHarianMobilUi(): DetailParkirHarianMobilUi {
     return DetailParkirHarianMobilUi(
         idParkirHarianMobil = this.idParkirHarianMobil,
         idZonaParkir = this.idZonaParkir,
-        userName = this.userName,
+        userName = this.infoPemakai.name,
         zoneName = this.zoneName,
         numberPlate = this.numberPlate,
         carBrand = this.carBrand,
