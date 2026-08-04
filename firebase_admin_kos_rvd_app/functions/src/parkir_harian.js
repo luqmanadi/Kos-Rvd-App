@@ -116,7 +116,7 @@ exports.onCheckinParkirHarian =
             // Menggunakan ID dokumen tetap: ZONA_PARKIR_KOS
             const idZonaParkirKos = utils.ZONA_PARKIR_KOS;
             const zonaParkirRef =
-                db.collection("zonaParkir").doc(idZonaParkirKos);
+                db.collection("zonaParkiran").doc(idZonaParkirKos);
 
             await db.runTransaction(async (transaction) => {
               const zonaDoc = await transaction.get(zonaParkirRef);
