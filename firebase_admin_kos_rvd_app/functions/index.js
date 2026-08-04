@@ -76,3 +76,4 @@ exports.onPenyewaanUpdate = penyewaan.onPenyewaanUpdate;
 exports.generateTagihanOtomatis = pengaturan.generateTagihanOtomatis;
 exports.pengingatTagihanHarian = pengaturan.pengingatTagihanHarian;
 exports.hapusNotifikasiLama = pengaturan.hapusNotifikasiLama;
+exports.addDendaTagihanOtomatis = pengaturan.addDendaTagihanOtomatis;

@@ -80,6 +80,8 @@ const SELESAI = "Selesai";
 const TAGIHAN = "Tagihan";
 const LAPORAN_KELUHAN = "Laporan Keluhan";
 const PENGUMUMAN = "Pengumuman";
+const BANK_TRANSFER = "BANK_TRANSFER";
+const CASH = "CASH";
 
 // EXPORT DI SINI
 module.exports = {
@@ -95,6 +97,8 @@ module.exports = {
   TAGIHAN,
   LAPORAN_KELUHAN,
   PENGUMUMAN,
+  BANK_TRANSFER,
+  CASH,
   // nanti kalau ada fungsi lain, tinggal tambah di bawahnya:
   // , formatRupiah
 };

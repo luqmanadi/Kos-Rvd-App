@@ -126,6 +126,7 @@ exports.generateTagihanOtomatis = onSchedule({
         maintenanceFee: false,
         billAmount: billAmount,
         sumDayPeriodeBill: sumDayPeriodeBill,
+        penaltyFee: false,
         prorataDetail: null,
         paymentStatus: BELUM_LUNAS, // Menggunakan konstan dari utils
         proofOfPayment: null,
@@ -133,6 +134,7 @@ exports.generateTagihanOtomatis = onSchedule({
         dateUploadProof: null,
         verificationDate: null,
         datePaidOff: null,
+        paymentMethod: null,
       };
 
       batch.set(newBillRef, tagihanData);
@@ -242,13 +244,38 @@ exports.pengingatTagihanHarian = onSchedule({
             `(${deadlineStr}) sebelum jam 23:59.`;
         isMilestone = true;
       } else if (diffDays === -1) {
-        // H+1 Telat (Peringatan pertama menunggak, simpan ke DB sebagai bukti)
+        // H+1/16 Telat (Peringatan simpan ke DB sebagai bukti)
         title = "⚠️ TAGIHAN MULAI MENUNGGAK ⚠️";
         content = `Tagihan kamar no ${roomNo} telah melewati `+
-            `batas waktu pembayaran. Mohon segera lunasi.`;
+            `batas waktu pembayaran. Mohon segera lunasi ` +
+        `sebelum mendapat Denda lebih dari tanggal 18!`;
         isMilestone = true;
-      } else if (diffDays < -1) {
-        // H+2 dan seterusnya (Murni Ghost FCM "Teror" harian)
+      } else if (diffDays === -2) {
+        // H+2/17 Telat (Peringatan simpan ke DB sebagai bukti)
+        const hariTelat = Math.abs(diffDays);
+        title = "⚠️ TAGIHAN MENUNGGAK ⚠️";
+        content = `Tagihan kamar no ${roomNo} telah menunggak `+
+            `${hariTelat} hari! Segera lakukan pembayaran ` +
+        `sebelum mendapat Denda lebih dari tanggal 18!`;
+        isMilestone = true;
+      } else if (diffDays === -3) {
+        // H+3/18 Telat (Peringatan simpan ke DB sebagai bukti)
+        const hariTelat = Math.abs(diffDays);
+        title = "⚠️ TAGIHAN MENUNGGAK ⚠️";
+        content = `Tagihan kamar no ${roomNo} telah menunggak `+
+            `${hariTelat} hari! Segera lakukan pembayaran `+
+            `hari ini! BESOK ADA DENDA!`;
+        isMilestone = true;
+      } else if (diffDays === -4) {
+        // H+4/19 Telat (Peringatan simpan ke DB sebagai bukti)
+        const hariTelat = Math.abs(diffDays);
+        title = "⚠️ TAGIHAN MENUNGGAK ⚠️";
+        content = `Tagihan kamar no ${roomNo} telah menunggak `+
+            `${hariTelat} hari! Segera lakukan pembayaran `+
+        `dan Tagihan Mendapat Denda Rp50.000 per hari ini!`;
+        isMilestone = true;
+      } else if (diffDays < -4) {
+        // H+5/20 dan seterusnya (Murni Ghost FCM "Teror" harian)
         const hariTelat = Math.abs(diffDays);
         title = "⚠️ TAGIHAN MENUNGGAK ⚠️";
         content = `Tagihan kamar no ${roomNo} telah menunggak `+
@@ -426,6 +453,91 @@ exports.hapusNotifikasiLama = onSchedule({
     return null;
   } catch (e) {
     error("Gagal menjalankan hapusNotifikasiLama:", e);
+    return null;
+  }
+});
+
+
+exports.addDendaTagihanOtomatis = onSchedule({
+  // (Menit 0, Jam 1, Tanggal 19, Bulan apa saja, Hari apa saja)
+  schedule: "0 1 19 * *",
+  timeZone: "Asia/Jakarta",
+}, async (event) => {
+  try {
+    const db = getFirestore();
+
+    info("Mulai menjalankan addDendaTagihanOtomatis...");
+
+    // Konstanta denda keterlambatan (IDR)
+    const DENDA_KETERLAMBATAN = 50000;
+
+    // 1. KALKULASI WINDOW dateCreated (tgl 10 s.d. 15 bulan & tahun berjalan)
+    // Karena scheduler jalan tgl 19, currentMonth &
+    // currentYear = bulan tagihan.
+    const nowWib = new Date(new Date().toLocaleString("en-US",
+        {timeZone: "Asia/Jakarta"}));
+    const currentYear = nowWib.getFullYear();
+    const currentMonth = nowWib.getMonth();
+
+    // Mulai: tgl 10 jam 00:00:00 WIB (inklusif)
+    const startRangeDate =
+        createWibDate(currentYear, currentMonth, 10, 0, 0, 0);
+    // Akhir: tgl 16 jam 00:00:00 WIB (eksklusif) -> mencakup penuh hari tgl 15
+    const endRangeDate =
+        createWibDate(currentYear, currentMonth, 16, 0, 0, 0);
+
+    const startRangeTs = Timestamp.fromDate(startRangeDate);
+    const endRangeTs = Timestamp.fromDate(endRangeDate);
+
+    // 2. AMBIL TAGIHAN BELUM LUNAS DALAM RANGE dateCreated
+    const tagihanSnapshot = await db.collection("tagihan")
+        .where("paymentStatus", "==", BELUM_LUNAS)
+        .where("dateCreated", ">=", startRangeTs)
+        .where("dateCreated", "<", endRangeTs)
+        .get();
+
+    if (tagihanSnapshot.empty) {
+      info("Tidak ada tagihan Belum Lunas pada periode tgl 10-15 " +
+          `${currentMonth + 1}/${currentYear}. Selesai.`);
+      return null;
+    }
+
+    // 3. LOOPING: KALKULASI ULANG + TAMBAHKAN DENDA
+    const batch = db.batch();
+    let billsUpdated = 0;
+
+    for (const doc of tagihanSnapshot.docs) {
+      const data = doc.data();
+
+      // Guard: hindari double-denda jika fungsi sempat retry/ke-trigger ulang
+      if (data.penaltyFee === true) {
+        info(`Tagihan ${doc.id} sudah pernah dikenakan denda. Skip.`);
+        continue;
+      }
+
+      const currentBillAmount = data.billAmount || 0;
+      const newBillAmount = currentBillAmount + DENDA_KETERLAMBATAN;
+
+      batch.update(doc.ref, {
+        penaltyFee: true,
+        billAmount: newBillAmount,
+      });
+      billsUpdated++;
+    }
+
+    // 5. COMMIT
+    if (billsUpdated > 0) {
+      await batch.commit();
+      info(`Berhasil menambahkan denda Rp${DENDA_KETERLAMBATAN} ` +
+          `ke ${billsUpdated} tagihan.`);
+    } else {
+      info("Tidak ada tagihan yang perlu ditambahkan denda " +
+          "(semua sudah diberi denda atau tidak ada yang memenuhi syarat).");
+    }
+
+    return null;
+  } catch (e) {
+    error("Gagal menjalankan addDendaTagihanOtomatis:", e);
     return null;
   }
 });

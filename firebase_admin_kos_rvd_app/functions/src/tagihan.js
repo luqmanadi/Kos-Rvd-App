@@ -43,8 +43,18 @@ exports.onTagihanUpdate = onDocumentUpdated("tagihan/{tagihanId}",
             dataAfter.paymentStatus === utils.BELUM_LUNAS &&
             dataAfter.rejectionStatement !== null;
 
-        if (!isToMenungguVerifikasi &&
-            !isToLunas && !isRejected) {
+        const isToLunasPaymentCash =
+            dataBefore.paymentStatus === utils.BELUM_LUNAS &&
+            dataAfter.paymentStatus === utils.LUNAS &&
+            dataAfter.paymentMethod === utils.CASH;
+
+        const isToLunasPaymentTransferBank =
+              dataBefore.paymentStatus === utils.BELUM_LUNAS &&
+              dataAfter.paymentStatus === utils.LUNAS &&
+              dataAfter.paymentMethod === utils.BANK_TRANSFER;
+
+        if (!isToMenungguVerifikasi && !isToLunasPaymentTransferBank &&
+            !isToLunas && !isRejected && !isToLunasPaymentCash) {
           info(`Tagihan ${tagihanId}: Tidak ada perubahan kritikal. Skip.`);
           return null;
         }
@@ -55,7 +65,7 @@ exports.onTagihanUpdate = onDocumentUpdated("tagihan/{tagihanId}",
         const residentIds = dataAfter.residentAccountIdList || [];
 
         // ==========================================
-        // LOGIKA: Update finalBill.paymentStatus
+        // LOGIKA: Update collection akun field finalBill.paymentStatus
         // ==========================================
         residentIds.forEach((idAkun) => {
           const updateAkunPromise = db.collection("akun").doc(idAkun).get()
@@ -172,6 +182,58 @@ exports.onTagihanUpdate = onDocumentUpdated("tagihan/{tagihanId}",
                   content: `Pembayaran ditolak.` +
                       ` Segera lakukan pembayaran tagihan kamar no` +
                       ` ${roomNo}. paling lambat ${deadlineStr}, 23:59`,
+                  date: Timestamp.now(),
+                  alreadyRead: false,
+                  notificationType: utils.TAGIHAN,
+                }),
+            );
+          });
+        }
+
+        // Skenario 4: Penghuni (Lunas Cash)
+        // Notif Penghuni + Update Statistik
+        if (isToLunasPaymentCash) {
+          // A. Update Statistik: Belum lunas (-1)
+          const statsUpdate = {
+            amountOfUnpaidBills: FieldValue.increment(-1),
+          };
+          allPromises.push(utils.updateAdminDashboardStat(db, statsUpdate));
+          // B. Notif ke Penghuni
+          const residentIds = dataAfter.residentAccountIdList || [];
+          residentIds.forEach((idAkun) => {
+            allPromises.push(
+                db.collection("notifikasi").add({
+                  idAkun: idAkun,
+                  idDetailReferensi: tagihanId,
+                  title: "Tagihan Lunas",
+                  content: `Pembayaran Tagihan Kamar no ${roomNo} ` +
+                            `sudah diverifikasi dan lunas. Terima kasih.`,
+                  date: Timestamp.now(),
+                  alreadyRead: false,
+                  notificationType: utils.TAGIHAN,
+                }),
+            );
+          });
+        }
+
+        // Skenario 5: Penghuni (Lunas Transfer Bank)
+        // Notif Penghuni + Update Statistik
+        if (isToLunasPaymentTransferBank) {
+          // A. Update Statistik: Belum lunas (-1)
+          const statsUpdate = {
+            amountOfUnpaidBills: FieldValue.increment(-1),
+          };
+          allPromises.push(utils.updateAdminDashboardStat(db, statsUpdate));
+          // B. Notif ke Penghuni
+          const residentIds = dataAfter.residentAccountIdList || [];
+          residentIds.forEach((idAkun) => {
+            allPromises.push(
+                db.collection("notifikasi").add({
+                  idAkun: idAkun,
+                  idDetailReferensi: tagihanId,
+                  title: "Tagihan Lunas",
+                  content: `Pembayaran Tagihan Kamar no ${roomNo} ` +
+                            `sudah diverifikasi dan lunas. Terima kasih.`,
                   date: Timestamp.now(),
                   alreadyRead: false,
                   notificationType: utils.TAGIHAN,
