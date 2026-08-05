@@ -19,42 +19,106 @@ exports.onParkirHarianMobilUpdate =
             const parkirHarianMobilId = event.params["parkirHarianMobilId"];
             const dataBefore = event.data.before.data();
             const dataAfter = event.data.after.data();
+            const zonaParkirId = utils.ZONA_PARKIR_KOS;
 
-            if (!dataAfter) return null;
+            if (!dataBefore || !dataAfter) return null;
 
-            // Deteksi perubahan cancelledStatus (false -> true)
-            const cancelledStatusChanged =
-                dataBefore.cancelledStatus === false &&
-                    dataAfter.cancelledStatus === true;
-            const proofOfPayment = dataAfter.proofOfPayment;
+            // 1. Cek Penanda Perubahan Status (Flags)
+            const isParkirSelesai =
+                dataBefore.parkingStatus === "Sedang Parkir" &&
+                  dataAfter.parkingStatus === "Selesai";
+            const isLunas = dataBefore.paymentStatus === "Belum Bayar" &&
+                  dataAfter.paymentStatus === "Lunas";
 
-            if (!cancelledStatusChanged) {
-              return null; // Silent skip
+            // Early Return: Jika tidak ada
+            // perubahan status parkir maupun pembayaran
+            if (!isParkirSelesai && !isLunas) return null;
+
+            const db = getFirestore();
+            let calculatedTotalCost = dataAfter.totalCost || 0;
+
+            // =================================================================
+            // KASUS 1: MOBIL DIKELUARKAN
+            // (parkirStatus: "Sedang Parkir" -> "Selesai")
+            // =================================================================
+            if (isParkirSelesai) {
+              const zonaParkirRef =
+                  db.collection("zonaParkir").doc(zonaParkirId);
+              const zonaDoc = await zonaParkirRef.get();
+              let dailyCosts = 0;
+
+              if (zonaDoc.exists) {
+                dailyCosts = zonaDoc.data().dailyCosts || 0;
+              }
+
+              // A. Decrement slot parkir harian (-1)
+              await zonaParkirRef.update({
+                slotDipakaiParkirHarian: FieldValue.increment(-1),
+              });
+
+              // B. Hitung Durasi (Pembulatan ke atas per 24 Jam) & totalCost
+              const completionDate = Timestamp.now();
+              const startDate = dataAfter.startDate;
+
+              if (startDate && dailyCosts > 0) {
+                const startMs = startDate.toMillis();
+                const endMs = completionDate.toMillis();
+                const durationHours = (endMs - startMs) / (1000 * 60 * 60);
+
+                // Minimal dihitung 1 hari
+                const days = Math.max(1, Math.ceil(durationHours / 24));
+                calculatedTotalCost = days * dailyCosts;
+              }
+
+              // C. Lock completionDate & totalCost di dokumen parkirHarianMobil
+              await event.data.after.ref.update({
+                completionDate: completionDate,
+                totalCost: calculatedTotalCost,
+              });
             }
 
-            if (!proofOfPayment) { // Cek null atau string kosong
-              info(`Parkir Harian ${parkirHarianMobilId}: `+
-                  `Tidak ada file. Skip.`);
-              return null;
+            // =================================================================
+            // KASUS 2: SMART NOTIFICATION FILTER
+            // =================================================================
+            let titleNotif = "";
+            let contentNotif = "";
+            const formattedCost = calculatedTotalCost.toLocaleString("id-ID");
+
+            if (isParkirSelesai && isLunas) {
+              // Skenario A: Langsung Keluar & Lunas di Tempat
+              titleNotif = "Parkir Selesai & Pembayaran Diterima";
+              contentNotif =
+                  `Mobil ${dataAfter.carName} (${dataAfter.numberPlate}) ` +
+                  `telah selesai parkir. Pembayaran sebesar `+
+                  `Rp${formattedCost} telah dibayar. Terima kasih!`;
+            } else if (isParkirSelesai) {
+              // Skenario B: Keluar Dulu, Pembayaran Belakangan
+              titleNotif = "Parkir Selesai - Menunggu Pembayaran";
+              contentNotif =
+                  `Mobil ${dataAfter.carName} (${dataAfter.numberPlate}) ` +
+                  `telah selesai parkir. Total biaya: Rp${formattedCost}. ` +
+                  `Silakan segera lakukan pembayaran.`;
+            } else if (isLunas) {
+              // Skenario C: Konfirmasi Bayar Belakangan
+              titleNotif = "Pembayaran Parkir Lunas";
+              contentNotif =
+                  `Pembayaran parkir harian untuk mobil ${dataAfter.carName} ` +
+                  `(${dataAfter.numberPlate}) sebesar Rp${formattedCost} ` +
+                  `telah dibayar. Terima kasih!`;
             }
 
-            // 1. Hapus bukti pembayaran dari storage (Langsung di-await)
-            const getPathUrl = utils.getFilePathFromUrl(proofOfPayment);
-            await admin.storage().bucket().file(getPathUrl).delete()
-                .catch((err) => {
-                  if (err.code !== 404) {
-                    error("Gagal hapus bukti pembayaran di storage", err);
-                  }
-                });
-
-            // 2. UPDATE FIRESTORE: Kosongkan field agar
-            // tidak jadi link mati di UI Android
-            await event.data.after.ref.update({
-              proofOfPayment: null,
-            });
-
-            info(`Parkir Harian ${parkirHarianMobilId}: `+
-                `Bukti pembayaran dihapus dari Storage & DB.`);
+            // Kirim 1 Notifikasi Tunggal ke Penghuni
+            if (titleNotif && dataAfter.idPemakai) {
+              await db.collection("notifikasi").add({
+                idAkun: dataAfter.idPemakai,
+                idDetailReferensi: parkirHarianMobilId,
+                title: titleNotif,
+                content: contentNotif,
+                date: Timestamp.now(),
+                alreadyRead: false,
+                notificationType: utils.PARKIR_HARIAN,
+              });
+            }
             return null;
           } catch (e) {
             error(`GAGAL onParkirHarianMobilUpdate ID: `+

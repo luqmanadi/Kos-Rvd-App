@@ -65,8 +65,6 @@ exports.onZonaParkirUpdate = zonaParkiran.onZonaParkirUpdate;
 
 // Parkir Harian
 exports.onParkirHarianMobilUpdate = parkirHarian.onParkirHarianMobilUpdate;
-exports.onDocumentDeletedParkirHarianMobil =
-    parkirHarian.onDocumentDeletedParkirHarianMobil;
 
 // Penyewaan
 exports.onPenyewaanCreate = penyewaan.onPenyewaanCreate;
