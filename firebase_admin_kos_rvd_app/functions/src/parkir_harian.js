@@ -1,10 +1,8 @@
 const {
   onDocumentUpdated,
-  onDocumentDeleted,
   onDocumentCreated,
 } = require("firebase-functions/v2/firestore");
 const {info, error} = require("firebase-functions/logger");
-const admin = require("firebase-admin");
 const utils = require("./utils");
 const {
   getFirestore,
@@ -26,16 +24,18 @@ exports.onParkirHarianMobilUpdate =
             // 1. Cek Penanda Perubahan Status (Flags)
             const isParkirSelesai =
                 dataBefore.parkingStatus === "Sedang Parkir" &&
-                  dataAfter.parkingStatus === "Selesai";
-            const isLunas = dataBefore.paymentStatus === "Belum Bayar" &&
-                  dataAfter.paymentStatus === "Lunas";
+                dataAfter.parkingStatus === "Selesai";
 
-            // Early Return: Jika tidak ada
-            // perubahan status parkir maupun pembayaran
+            // Mengakomodasi penamaan status lunas ("Lunas" atau "Sudah Bayar")
+            const isLunas =
+                dataBefore.paymentStatus === "Belum Bayar" &&
+                    dataAfter.paymentStatus === "Sudah Bayar";
+
+            // Early Return: Jika tidak ada perubahan
+            // status parkir maupun pembayaran
             if (!isParkirSelesai && !isLunas) return null;
 
             const db = getFirestore();
-            let calculatedTotalCost = dataAfter.totalCost || 0;
 
             // =================================================================
             // KASUS 1: MOBIL DIKELUARKAN
@@ -43,37 +43,11 @@ exports.onParkirHarianMobilUpdate =
             // =================================================================
             if (isParkirSelesai) {
               const zonaParkirRef =
-                  db.collection("zonaParkir").doc(zonaParkirId);
-              const zonaDoc = await zonaParkirRef.get();
-              let dailyCosts = 0;
+                  db.collection("zonaParkiran").doc(zonaParkirId);
 
-              if (zonaDoc.exists) {
-                dailyCosts = zonaDoc.data().dailyCosts || 0;
-              }
-
-              // A. Decrement slot parkir harian (-1)
+              // Kurangi slot parkir harian (-1)
               await zonaParkirRef.update({
                 slotDipakaiParkirHarian: FieldValue.increment(-1),
-              });
-
-              // B. Hitung Durasi (Pembulatan ke atas per 24 Jam) & totalCost
-              const completionDate = Timestamp.now();
-              const startDate = dataAfter.startDate;
-
-              if (startDate && dailyCosts > 0) {
-                const startMs = startDate.toMillis();
-                const endMs = completionDate.toMillis();
-                const durationHours = (endMs - startMs) / (1000 * 60 * 60);
-
-                // Minimal dihitung 1 hari
-                const days = Math.max(1, Math.ceil(durationHours / 24));
-                calculatedTotalCost = days * dailyCosts;
-              }
-
-              // C. Lock completionDate & totalCost di dokumen parkirHarianMobil
-              await event.data.after.ref.update({
-                completionDate: completionDate,
-                totalCost: calculatedTotalCost,
               });
             }
 
@@ -82,14 +56,17 @@ exports.onParkirHarianMobilUpdate =
             // =================================================================
             let titleNotif = "";
             let contentNotif = "";
-            const formattedCost = calculatedTotalCost.toLocaleString("id-ID");
+
+            // Mengambil totalCost yang sudah dikalkulasi dari Client
+            const totalCost = dataAfter.totalCost || 0;
+            const formattedCost = totalCost.toLocaleString("id-ID");
 
             if (isParkirSelesai && isLunas) {
               // Skenario A: Langsung Keluar & Lunas di Tempat
               titleNotif = "Parkir Selesai & Pembayaran Diterima";
               contentNotif =
                   `Mobil ${dataAfter.carName} (${dataAfter.numberPlate}) ` +
-                  `telah selesai parkir. Pembayaran sebesar `+
+                  `telah selesai parkir. Pembayaran sebesar ` +
                   `Rp${formattedCost} telah dibayar. Terima kasih!`;
             } else if (isParkirSelesai) {
               // Skenario B: Keluar Dulu, Pembayaran Belakangan
@@ -107,7 +84,7 @@ exports.onParkirHarianMobilUpdate =
                   `telah dibayar. Terima kasih!`;
             }
 
-            // Kirim 1 Notifikasi Tunggal ke Penghuni
+            // Kirim 1 Notifikasi Tunggal ke Penghuni (jika idPemakai ada)
             if (titleNotif && dataAfter.idPemakai) {
               await db.collection("notifikasi").add({
                 idAkun: dataAfter.idPemakai,
@@ -127,114 +104,123 @@ exports.onParkirHarianMobilUpdate =
           }
         });
 
-
-exports.onDocumentDeletedParkirHarianMobil = onDocumentDeleted(
-    "parkirHarianMobil/{parkirHarianMobilId}", async (event) => {
-      try {
-        const parkirHarianMobilId = event.params["parkirHarianMobilId"];
-        const data = event.data.data();
-        const proofOfPayment = data.proofOfPayment;
-
-        if (!proofOfPayment) {
-          info(`Parkir Harian ${parkirHarianMobilId} tidak memiliki `+
-            `bukti pembayaran. Skip.`);
-          return null;
-        }
-
-        // Langsung hapus dari storage tanpa perlu array promise
-        const getProofOfPaymentPathUrl =
-            utils.getFilePathFromUrl(proofOfPayment);
-        await admin.storage().bucket().file(getProofOfPaymentPathUrl).delete()
-            .catch((err) => {
-              if (err.code !== 404) {
-                error("Gagal hapus bukti pembayaran", err);
-              }
-            });
-
-        info(`Dokumen dihapus. Storage Parkir Harian `+
-            `${parkirHarianMobilId} ikut dibersihkan.`);
-        return null;
-      } catch (e) {
-        error(`GAGAL onDucumentDeletedParkirHarianMobil ID:`+
-            `${event.params["parkirHarianMobilId"]}`, e);
-        return null;
-      }
-    });
-
-
-exports.onCheckinParkirHarian =
+exports.onParkirHarianCreate =
     onDocumentCreated("parkirHarianMobil/{parkirHarianMobilId}",
         async (event) => {
           try {
-            // Cek apakah data ada (defense mechanism)
-            if (!event.data) {
-              return null;
-            }
+            if (!event.data) return null;
 
             const db = getFirestore();
             const dataParkirBaru = event.data.data();
             const parkirHarianMobilId = event.params["parkirHarianMobilId"];
-            const allPromises = [];
 
-            // 1 & 2. Check kuota & update penambahan slot via Transaction
-            // Menggunakan ID dokumen tetap: ZONA_PARKIR_KOS
+            const createdByRole =
+                dataParkirBaru.createdByRole; // "penghuni" | "admin"
+            const parkingStatus =
+                dataParkirBaru.parkingStatus; // "Sedang Parkir" | "Selesai"
+
             const idZonaParkirKos = utils.ZONA_PARKIR_KOS;
             const zonaParkirRef =
                 db.collection("zonaParkiran").doc(idZonaParkirKos);
 
-            await db.runTransaction(async (transaction) => {
-              const zonaDoc = await transaction.get(zonaParkirRef);
+            // 1. UPDATE SLOT & CEK KUOTA (KONDISIONAL)
+            const needsSlotIncrement = createdByRole === "penghuni" ||
+                (createdByRole === "admin" &&
+                    parkingStatus === "Sedang Parkir");
 
-              if (!zonaDoc.exists) {
-                throw new Error("Dokumen Zona Parkir " +
-                    "(ZONA_PARKIR_KOS) tidak ditemukan.");
-              }
+            if (needsSlotIncrement) {
+              await db.runTransaction(async (transaction) => {
+                const zonaDoc = await transaction.get(zonaParkirRef);
 
-              const zonaData = zonaDoc.data();
-              const capacity = zonaData.capacity || 0;
-              const slotBulanan = zonaData.slotDipakaiParkirBulanan || 0;
-              const slotHarian = zonaData.slotDipakaiParkirHarian || 0;
-              const slotHomestay = zonaData.slotDipakaiOlehTamuHomestay || 0;
+                if (!zonaDoc.exists) {
+                  throw new Error(`Dokumen Zona Parkir `+
+                      `(${idZonaParkirKos}) tidak ditemukan.`);
+                }
 
-              const totalDipakai = slotBulanan + slotHarian + slotHomestay;
-              const sisaSlot = capacity - totalDipakai;
+                const zonaData = zonaDoc.data();
+                const capacity = zonaData.capacity || 0;
+                const slotBulanan = zonaData.slotDipakaiParkirBulanan || 0;
+                const slotHarian = zonaData.slotDipakaiParkirHarian || 0;
+                const slotHomestay = zonaData.slotDipakaiOlehTamuHomestay || 0;
 
-              // Jika kuota sudah penuh
-              if (sisaSlot <= 0) {
-                throw new Error("ZONA_PARKIR_PENUH");
-              }
+                const totalDipakai = slotBulanan + slotHarian + slotHomestay;
+                const sisaSlot = capacity - totalDipakai;
 
-              // Jika masih ada sisa slot -> Tambah slot harian (+1)
-              transaction.update(zonaParkirRef, {
-                slotDipakaiParkirHarian: FieldValue.increment(1),
+                if (sisaSlot <= 0) {
+                  throw new Error("ZONA_PARKIR_PENUH");
+                }
+
+                transaction.update(zonaParkirRef, {
+                  slotDipakaiParkirHarian: FieldValue.increment(1),
+                });
               });
-            });
-            // 3. Membuat data notif pemakai parkir harian ke admin
-            const adminSnapshot = await db.collection("akun")
-                .where("role", "==", "admin")
-                .where("status", "==", "Aktif")
-                .get();
+            }
 
-            adminSnapshot.forEach((doc) => {
+            // 2. BUAT DATA NOTIFIKASI
+            const allPromises = [];
+
+            if (createdByRole === "penghuni") {
+              const adminSnapshot = await db.collection("akun")
+                  .where("role", "==", "admin")
+                  .where("status", "==", "Aktif")
+                  .get();
+
+              if (!adminSnapshot.empty) {
+                adminSnapshot.forEach((doc) => {
+                  allPromises.push(
+                      db.collection("notifikasi").add({
+                        idAkun: doc.id,
+                        idDetailReferensi: parkirHarianMobilId,
+                        title: "Pengajuan Parkir Harian Baru",
+                        content:
+                            `Penghuni ${dataParkirBaru.namaPemakai} ` +
+                            `(Kamar ${dataParkirBaru.kamarPemakai}) `+
+                            `melakukan check-in parkir harian mobil ` +
+                            `${dataParkirBaru.carName} ` +
+                            `(${dataParkirBaru.numberPlate}).`,
+                        date: Timestamp.now(),
+                        alreadyRead: false,
+                        notificationType: utils.PARKIR_HARIAN,
+                      }),
+                  );
+                });
+              }
+            } else if (createdByRole === "admin" && dataParkirBaru.idPemakai) {
+              let titleNotif;
+              let contentNotif;
+
+              if (parkingStatus === "Sedang Parkir") {
+                titleNotif = "Check-in Parkir Harian (Oleh Admin)";
+                contentNotif = `Admin telah mencatatkan check-in parkir ` +
+                    `harian untuk mobil ${dataParkirBaru.carName} ` +
+                    `(${dataParkirBaru.numberPlate}).`;
+              } else {
+                const formattedCost =
+                    (dataParkirBaru.totalCost || 0).toLocaleString("id-ID");
+                titleNotif = "Riwayat Parkir Harian (Oleh Admin)";
+                contentNotif =
+                    `Admin telah mencatatkan riwayat parkir harian ` +
+                    `untuk mobil ${dataParkirBaru.carName} ` +
+                    `(${dataParkirBaru.numberPlate}) ` +
+                    `sebesar Rp${formattedCost}.`;
+              }
+
               allPromises.push(
                   db.collection("notifikasi").add({
-                    idAkun: doc.id,
+                    idAkun: dataParkirBaru.idPemakai,
                     idDetailReferensi: parkirHarianMobilId,
-                    title: "Pengajuan Parkir Harian Baru",
-                    content:
-                        `Penghuni ${dataParkirBaru.namaPemakai} ` +
-                        `(Kamar ${dataParkirBaru.kamarPemakai}) melakukan ` +
-                        `check-in parkir harian mobil `+
-                        `${dataParkirBaru.carName} ` +
-                        `(${dataParkirBaru.numberPlate}).`,
+                    title: titleNotif,
+                    content: contentNotif,
                     date: Timestamp.now(),
                     alreadyRead: false,
                     notificationType: utils.PARKIR_HARIAN,
                   }),
               );
-            });
+            }
 
-            await Promise.all(allPromises);
+            if (allPromises.length > 0) {
+              await Promise.all(allPromises);
+            }
           } catch (e) {
             // Rollback jika kuota penuh
             if (e.message === "ZONA_PARKIR_PENUH") {
