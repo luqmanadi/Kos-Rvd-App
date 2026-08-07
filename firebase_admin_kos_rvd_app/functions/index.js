@@ -65,6 +65,7 @@ exports.onZonaParkirUpdate = zonaParkiran.onZonaParkirUpdate;
 
 // Parkir Harian
 exports.onParkirHarianMobilUpdate = parkirHarian.onParkirHarianMobilUpdate;
+exports.onParkirHarianCreate = parkirHarian.onParkirHarianCreate;
 
 // Penyewaan
 exports.onPenyewaanCreate = penyewaan.onPenyewaanCreate;
@@ -75,3 +76,5 @@ exports.generateTagihanOtomatis = pengaturan.generateTagihanOtomatis;
 exports.pengingatTagihanHarian = pengaturan.pengingatTagihanHarian;
 exports.hapusNotifikasiLama = pengaturan.hapusNotifikasiLama;
 exports.addDendaTagihanOtomatis = pengaturan.addDendaTagihanOtomatis;
+exports.paymentParkingReminderScheduler =
+    pengaturan.paymentParkingReminderScheduler;
