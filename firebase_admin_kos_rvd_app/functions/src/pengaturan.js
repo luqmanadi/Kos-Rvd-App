@@ -5,7 +5,7 @@ const {
   FieldValue,
 } = require("firebase-admin/firestore");
 const {info, error} = require("firebase-functions/logger");
-const {createWibDate, BELUM_LUNAS, TAGIHAN} = require("./utils");
+const {createWibDate, BELUM_LUNAS, TAGIHAN, PARKIR_HARIAN} = require("./utils");
 const admin = require("firebase-admin");
 
 exports.generateTagihanOtomatis = onSchedule({
@@ -541,3 +541,86 @@ exports.addDendaTagihanOtomatis = onSchedule({
     return null;
   }
 });
+
+// Menjalankan scheduler setiap jam 07.00 pagi dan 19.00 malam WIB
+exports.paymentParkingReminderScheduler =
+    onSchedule({
+      schedule: "0 7,19 * * *",
+      timeZone: "Asia/Jakarta",
+    }, async (event) => {
+      try {
+        const db = getFirestore();
+
+        // 1. Cek Pengaturan Otomatisasi
+        // (Collection: pengaturan, Doc: otomatisasi)
+        const pengaturanDoc =
+            await db.collection("pengaturan").doc("otomatisasi").get();
+
+        if (!pengaturanDoc.exists) {
+          info("Dokumen pengaturan/otomatisasi tidak ditemukan. Skipping...");
+          return null;
+        }
+
+        const dataPengaturan = pengaturanDoc.data();
+        const useAutoReminderPayParking =
+            dataPengaturan?.useAutoReminderPayParking || false;
+
+        // Early Return jika fitur otomatisasi dimatikan oleh admin
+        if (!useAutoReminderPayParking) {
+          info("Pengingat pembayaran parkir otomatis " +
+              "(useAutoReminderPayParking) NONAKTIF. Skipping...");
+          return null;
+        }
+
+        // 2. Query Transaksi Parkir:
+        // parkingStatus == 'Selesai' && paymentStatus == 'Belum Bayar'
+        const snapshot = await db.collection("parkirHarianMobil")
+            .where("parkingStatus", "==", "Selesai")
+            .where("paymentStatus", "==", "Belum Bayar")
+            .get();
+
+        if (snapshot.empty) {
+          info("Tidak ada transaksi parkir harian " +
+              "yang menunggak pembayaran. Skipping...");
+          return null;
+        }
+
+        const allPromises = [];
+
+        // 3. Looping Data & Buat Notifikasi ke Masing-Masing Penghuni
+        snapshot.forEach((doc) => {
+          const data = doc.data();
+          const parkirId = doc.id;
+          const totalCost = data.totalCost || 0;
+          const formattedCost = totalCost.toLocaleString("id-ID");
+
+          if (data.idPemakai) {
+            allPromises.push(
+                db.collection("notifikasi").add({
+                  idAkun: data.idPemakai,
+                  idDetailReferensi: parkirId,
+                  title: "Pengingat Pembayaran Parkir Harian",
+                  content:
+                      `Mobil ${data.carName || ""} `+
+                      `(${data.numberPlate || ""}) ` +
+                      `telah selesai parkir. Total biaya Rp${formattedCost}. ` +
+                      `Mohon segera lunasi pembayaran.`,
+                  date: Timestamp.now(),
+                  alreadyRead: false,
+                  notificationType: PARKIR_HARIAN,
+                }),
+            );
+          }
+        });
+
+        await Promise.all(allPromises);
+        info(`[SUCCESS] Berhasil mengabaikan/mengirim `+
+            `${allPromises.length} notifikasi pengingat.`);
+
+        return null;
+      } catch (e) {
+        error(`GAGAL mengeksekusi `+
+            `paymentParkingReminderScheduler: ${e.message}`, e);
+        return null;
+      }
+    });
