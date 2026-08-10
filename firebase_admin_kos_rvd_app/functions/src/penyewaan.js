@@ -2,7 +2,9 @@ const {
   onDocumentCreated,
   onDocumentUpdated,
 } = require("firebase-functions/v2/firestore");
-const {getFirestore} = require("firebase-admin/firestore");
+const {getFirestore,
+  FieldValue,
+  Timestamp} = require("firebase-admin/firestore");
 const {info, error} = require("firebase-functions/logger");
 const utils = require("./utils");
 
@@ -12,26 +14,88 @@ exports.onPenyewaanCreate = onDocumentCreated("penyewaan/{penyewaanId}",
     async (event) => {
       try {
         if (!event.data) return null;
+
         const db = getFirestore();
         const data = event.data.data();
+        const penyewaanId = event.params["penyewaanId"];
+
+        // =================================================================
+        // SKENARIO 1: CHECK KUOTA & UPDATE SLOT PARKIR BULANAN (+1)
+        // =================================================================
+        if (data.pemakaianParkirMobilBulanan?.zonaParkir?.idZonaParkir) {
+          const idZona =
+              data.pemakaianParkirMobilBulanan.zonaParkir.idZonaParkir;
+          const zonaParkirRef = db.collection("zonaParkiran").doc(idZona);
+
+          await db.runTransaction(async (transaction) => {
+            const zonaDoc = await transaction.get(zonaParkirRef);
+
+            if (!zonaDoc.exists) {
+              throw new Error(`Dokumen Zona Parkir `+
+                  `(${idZona}) tidak ditemukan.`);
+            }
+
+            const zonaData = zonaDoc.data();
+            const capacity = zonaData.capacity || 0;
+            const slotBulanan = zonaData.slotDipakaiParkirBulanan || 0;
+            const slotHarian = zonaData.slotDipakaiParkirHarian || 0;
+            const slotHomestay = zonaData.slotDipakaiOlehTamuHomestay || 0;
+
+            const totalDipakai = slotBulanan + slotHarian + slotHomestay;
+            const sisaSlot = capacity - totalDipakai;
+
+            if (sisaSlot <= 0) {
+              info(`[REJECTED] Kuota Bulanan Penuh! Membatalkan`+
+                  ` fasilitas parkir untuk penyewaan ID: ${penyewaanId}`);
+
+              // 1. REVISI: Set pemakaianParkirMobilBulanan
+              // menjadi NULL di Firestore
+              await event.data.ref.update({
+                pemakaianParkirMobilBulanan: null,
+              });
+
+              // 2. Kirim Notifikasi Peringatan ke Admin
+              const adminSnapshot = await db.collection("akun")
+                  .where("role", "==", "admin")
+                  .where("status", "==", "Aktif")
+                  .get();
+
+              if (!adminSnapshot.empty) {
+                adminSnapshot.forEach((doc) => {
+                  db.collection("notifikasi").add({
+                    idAkun: doc.id,
+                    idDetailReferensi: penyewaanId,
+                    title: "Fasilitas Parkir Bulanan Ditolak",
+                    content:
+                        `Penyewaan Kamar No `+
+                        `${data.infoKamar?.numberRoom ?? "-"} `+
+                        `berhasil dibuat, namun fasilitas parkir mobil bulanan`+
+                        ` ditolak otomatis karena kuota zona parkir penuh.`,
+                    date: Timestamp.now(),
+                    alreadyRead: false,
+                    notificationType: utils.PARKIR_BULANAN,
+                  });
+                });
+              }
+            } else {
+              // Jika sisa slot masih ada -> Tambah slot bulanan (+1)
+              transaction.update(zonaParkirRef, {
+                slotDipakaiParkirBulanan: FieldValue.increment(1),
+              });
+            }
+          });
+        }
+
+        // =================================================================
+        // SKENARIO 2 & 3: UPDATE STATUS KAMAR & DATA PENGHUNI (AKUN)
+        // =================================================================
         const allPromises = [];
 
-        // Skenario 1: Update status kamar menjadi "Dipakai"
         if (data.infoKamar?.idKamar) {
           const kamarRef = db.collection("kamar").doc(data.infoKamar.idKamar);
           allPromises.push(kamarRef.update({status: "Dipakai"}));
         }
 
-        // Skenario 2: Update status zona parkir menjadi "Dipakai" jika ada
-        if (data.pemakaianParkirMobilBulanan?.zonaParkir?.idZonaParkir) {
-          const idZona = data.pemakaianParkirMobilBulanan
-              .zonaParkir.idZonaParkir;
-          const zonaParkirRef = db.collection("zonaParkiran").doc(idZona);
-          allPromises.push(zonaParkirRef.update({status: "Dipakai"}));
-        }
-
-        // Skenario 3: Update dataPenghuni pada akun setiap resident
-        const penyewaanId = event.params["penyewaanId"];
         if (Array.isArray(data.listResident) && data.listResident.length > 0) {
           const numberRoom = data.infoKamar?.numberRoom ?? null;
 
@@ -50,14 +114,14 @@ exports.onPenyewaanCreate = onDocumentCreated("penyewaan/{penyewaanId}",
 
         if (allPromises.length > 0) {
           await Promise.all(allPromises);
-          info(`Berhasil inisialisasi status Kamar & `+
-              `Zona Parkir untuk penyewaan: ${event.params["penyewaanId"]}`);
         }
+
+        return null;
       } catch (e) {
-        error(`Gagal memproses onPenyewaanCreate id: `+
+        error(`Gagal memproses onPenyewaanCreate ID: `+
             `${event.params["penyewaanId"]}`, e);
+        return null;
       }
-      return null;
     });
 
 exports.onPenyewaanUpdate = onDocumentUpdated("penyewaan/{penyewaanId}",
