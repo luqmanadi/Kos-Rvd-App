@@ -222,11 +222,39 @@ exports.onParkirHarianCreate =
               await Promise.all(allPromises);
             }
           } catch (e) {
-            // Rollback jika kuota penuh
             if (e.message === "ZONA_PARKIR_PENUH") {
-              info(`[REJECTED] Kuota Penuh! Menghapus dokumen ID: `+
-                  `${event.params["parkirHarianMobilId"]}`);
-              await event.data.ref.delete();
+              const db = getFirestore();
+              const dataParkirBaru = event.data.data();
+              const parkirHarianMobilId = event.params["parkirHarianMobilId"];
+
+              info(`[REJECTED] Kuota Penuh! Menandai status `+
+                  `Ditolak untuk ID: ${event.params["parkirHarianMobilId"]}`);
+
+              // 1. REVISI: Lengkapi field agar tidak null di Firestore
+              await event.data.ref.update({
+                parkingStatus: "Ditolak",
+                totalCost: 0,
+                paymentStatus: "Tidak Berlaku",
+                completionDate: Timestamp.now(),
+                notes: "Pengajuan ditolak otomatis oleh sistem " +
+                    "karena kuota zona parkir telah penuh.",
+              });
+
+              // 2. REVISI: Kirim Notifikasi Ditolak ke Pembuat/Penghuni
+              if (dataParkirBaru.idPemakai) {
+                await db.collection("notifikasi").add({
+                  idAkun: dataParkirBaru.idPemakai,
+                  idDetailReferensi: parkirHarianMobilId,
+                  title: "Pengajuan Parkir Ditolak",
+                  content: `Mohon maaf, pengajuan parkir harian `+
+                      `untuk mobil ${dataParkirBaru.carName} ` +
+                      `(${dataParkirBaru.numberPlate}) ditolak `+
+                      `karena kuota zona parkir kos telah penuh.`,
+                  date: Timestamp.now(),
+                  alreadyRead: false,
+                  notificationType: utils.PARKIR_HARIAN,
+                });
+              }
             } else {
               error(`GAGAL Update Kuota Slot dan Create Notif Parkir `+
                   `Harian id: ${event.params["parkirHarianMobilId"]}`, e);
