@@ -19,9 +19,7 @@ exports.onPenyewaanCreate = onDocumentCreated("penyewaan/{penyewaanId}",
         const data = event.data.data();
         const penyewaanId = event.params["penyewaanId"];
 
-        // =================================================================
         // SKENARIO 1: CHECK KUOTA & UPDATE SLOT PARKIR BULANAN (+1)
-        // =================================================================
         if (data.pemakaianParkirMobilBulanan?.zonaParkir?.idZonaParkir) {
           const idZona =
               data.pemakaianParkirMobilBulanan.zonaParkir.idZonaParkir;
@@ -45,13 +43,13 @@ exports.onPenyewaanCreate = onDocumentCreated("penyewaan/{penyewaanId}",
             const sisaSlot = capacity - totalDipakai;
 
             if (sisaSlot <= 0) {
-              info(`[REJECTED] Kuota Bulanan Penuh! Membatalkan`+
-                  ` fasilitas parkir untuk penyewaan ID: ${penyewaanId}`);
+              info(`[REJECTED] Kuota Bulanan `+
+                  `Penuh saat Create ID: ${penyewaanId}`);
 
-              // 1. REVISI: Set pemakaianParkirMobilBulanan
-              // menjadi NULL di Firestore
+              // 1. Revert field ke null + sertakan FLAG penanda revert sistem
               await event.data.ref.update({
                 pemakaianParkirMobilBulanan: null,
+                _isParkirReverted: true,
               });
 
               // 2. Kirim Notifikasi Peringatan ke Admin
@@ -67,9 +65,10 @@ exports.onPenyewaanCreate = onDocumentCreated("penyewaan/{penyewaanId}",
                     idDetailReferensi: penyewaanId,
                     title: "Fasilitas Parkir Bulanan Ditolak",
                     content:
-                        `Penyewaan Kamar No `+
-                        `${data.infoKamar?.numberRoom ?? "-"} `+
-                        `berhasil dibuat, namun fasilitas parkir mobil bulanan`+
+                        `Penyewaan Kamar No ` +
+                        `${data.infoKamar?.numberRoom ?? "-"} ` +
+                        `berhasil dibuat, namun `+
+                        `fasilitas parkir mobil bulanan` +
                         ` ditolak otomatis karena kuota zona parkir penuh.`,
                     date: Timestamp.now(),
                     alreadyRead: false,
@@ -86,9 +85,7 @@ exports.onPenyewaanCreate = onDocumentCreated("penyewaan/{penyewaanId}",
           });
         }
 
-        // =================================================================
         // SKENARIO 2 & 3: UPDATE STATUS KAMAR & DATA PENGHUNI (AKUN)
-        // =================================================================
         const allPromises = [];
 
         if (data.infoKamar?.idKamar) {
@@ -135,6 +132,19 @@ exports.onPenyewaanUpdate = onDocumentUpdated("penyewaan/{penyewaanId}",
         const allPromises = [];
         const idPenyewaan = event.params["penyewaanId"];
         const idZonaParkirKos = utils.ZONA_PARKIR_KOS;
+
+        // =================================================================
+        // PENGECEKAN FLAG REVERT SISTEM (Mencegah Cascading Decrement Bug)
+        // =================================================================
+        if (dataAfter._isParkirReverted) {
+          info(`[SYSTEM REVERT DETECTED] Mengabaikan `+
+              `pengurangan slot untuk ID: ${idPenyewaan}`);
+          // Hapus flag penanda agar dokumen Firestore tetap bersih
+          await event.data.after.ref.update({
+            _isParkirReverted: FieldValue.delete(),
+          });
+          return null; // STOP EXECUTION! Jangan jalankan Kasus A/B
+        }
 
         // =================================================================
         // SKENARIO 1: CHECKOUT (rentalStatus: "Aktif" -> "Tidak Aktif")
@@ -242,9 +252,10 @@ exports.onPenyewaanUpdate = onDocumentUpdated("penyewaan/{penyewaanId}",
                 info(`[REJECTED] Kuota Parkir Bulanan `+
                     `Penuh saat Update Penyewaan ID: ${idPenyewaan}`);
 
-                // Revert field pemakaianParkirMobilBulanan ke null
+                // 1. Revert field ke null + sertakan FLAG penanda revert sistem
                 await event.data.after.ref.update({
                   pemakaianParkirMobilBulanan: null,
+                  _isParkirReverted: true,
                 });
 
                 // Kirim notifikasi peringatan ke Admin

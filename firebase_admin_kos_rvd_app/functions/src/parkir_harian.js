@@ -174,7 +174,7 @@ exports.onParkirHarianCreate =
                         title: "Pengajuan Parkir Harian Baru",
                         content:
                             `Penghuni ${dataParkirBaru.namaPemakai} ` +
-                            `(Kamar ${dataParkirBaru.kamarPemakai}) `+
+                            `(Kamar No ${dataParkirBaru.kamarPemakai}) `+
                             `melakukan check-in parkir harian mobil ` +
                             `${dataParkirBaru.carName} ` +
                             `(${dataParkirBaru.numberPlate}).`,
