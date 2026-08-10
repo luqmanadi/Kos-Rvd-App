@@ -134,10 +134,11 @@ exports.onPenyewaanUpdate = onDocumentUpdated("penyewaan/{penyewaanId}",
         const db = getFirestore();
         const allPromises = [];
         const idPenyewaan = event.params["penyewaanId"];
+        const idZonaParkirKos = utils.ZONA_PARKIR_KOS;
 
-        // ==========================================
-        // Skenario 1: Checkout (Gunakan dataBefore untuk keamanan)
-        // ==========================================
+        // =================================================================
+        // SKENARIO 1: CHECKOUT (rentalStatus: "Aktif" -> "Tidak Aktif")
+        // =================================================================
         const isCheckout = dataBefore.rentalStatus === "Aktif" &&
               dataAfter.rentalStatus === "Tidak Aktif";
 
@@ -151,14 +152,14 @@ exports.onPenyewaanUpdate = onDocumentUpdated("penyewaan/{penyewaanId}",
             );
           }
 
-          // 1b. Kosongkan parkir yang SEBELUMNYA dipakai
-          if (dataBefore.pemakaianParkirMobilBulanan?.
-              zonaParkir?.idZonaParkir) {
-            const idZona = dataBefore.pemakaianParkirMobilBulanan
-                .zonaParkir.idZonaParkir;
+          // 1b. Kurangi slot dipakai parkir bulanan (-1)
+          // jika SEBELUMNYA berlangganan
+          if (dataBefore.pemakaianParkirMobilBulanan) {
             allPromises.push(
                 db.collection("zonaParkiran")
-                    .doc(idZona).update({status: "Kosong"}),
+                    .doc(idZonaParkirKos).update({
+                      slotDipakaiParkirBulanan: FieldValue.increment(-1),
+                    }),
             );
           }
 
@@ -181,7 +182,7 @@ exports.onPenyewaanUpdate = onDocumentUpdated("penyewaan/{penyewaanId}",
             }
           }
 
-          // Reset dataPenghuni di akun setiap resident saat checkout
+          // 1d.Reset dataPenghuni di akun setiap resident saat checkout
           const listResident = dataBefore.listResident;
           if (Array.isArray(listResident) && listResident.length > 0) {
             for (const resident of listResident) {
@@ -198,45 +199,84 @@ exports.onPenyewaanUpdate = onDocumentUpdated("penyewaan/{penyewaanId}",
           }
         }
 
-        // ==========================================
-        // Skenario 2 & 3: Perubahan Parkir (Berhenti / Mulai / Pindah)
-        // ==========================================
-        // Catatan: Jika isCheckout true,
-        // kita tidak perlu menjalankan skenario ini
-        // agar tidak terjadi double-update pada zonaParkiran menjadi "Kosong".
+        // =================================================================
+        // SKENARIO 2: PERUBAHAN PARKIR BULANAN (BUKAN CHECKOUT)
+        // =================================================================
         if (!isCheckout) {
-          const parkirBefore = dataBefore.pemakaianParkirMobilBulanan;
-          const parkirAfter = dataAfter.pemakaianParkirMobilBulanan;
+          const hasParkirBefore =
+              Boolean(dataBefore.pemakaianParkirMobilBulanan);
+          const hasParkirAfter =
+              Boolean(dataAfter.pemakaianParkirMobilBulanan);
 
-          if (parkirBefore !== null && parkirAfter === null) {
-            // Berhenti langganan parkir
-            const idZonaBefore = parkirBefore.zonaParkir.idZonaParkir;
+          // KASUS A: Berhenti Langganan Parkir Bulanan (Ada -> Null)
+          if (hasParkirBefore && !hasParkirAfter) {
             allPromises.push(
                 db.collection("zonaParkiran")
-                    .doc(idZonaBefore).update({status: "Kosong"}),
+                    .doc(idZonaParkirKos).update({
+                      slotDipakaiParkirBulanan: FieldValue.increment(-1),
+                    }),
             );
-          } else if (parkirBefore === null && parkirAfter !== null) {
-            // Baru mulai langganan parkir
-            const idZonaAfter = parkirAfter.zonaParkir.idZonaParkir;
-            allPromises.push(
-                db.collection("zonaParkiran")
-                    .doc(idZonaAfter).update({status: "Dipakai"}),
-            );
-          } else if (parkirBefore !== null && parkirAfter !== null) {
-            // Pindah lokasi parkir
-            const idBefore = parkirBefore.zonaParkir.idZonaParkir;
-            const idAfter = parkirAfter.zonaParkir.idZonaParkir;
+          } else if (!hasParkirBefore && hasParkirAfter) {
+            // KASUS B: Baru Mulai Langganan Parkir Bulanan (Null -> Ada)
+            const zonaParkirRef =
+                db.collection("zonaParkiran").doc(idZonaParkirKos);
 
-            if (idBefore !== idAfter) {
-              allPromises.push(
-                  db.collection("zonaParkiran")
-                      .doc(idBefore).update({status: "Kosong"}),
-              );
-              allPromises.push(
-                  db.collection("zonaParkiran")
-                      .doc(idAfter).update({status: "Dipakai"}),
-              );
-            }
+            await db.runTransaction(async (transaction) => {
+              const zonaDoc = await transaction.get(zonaParkirRef);
+
+              if (!zonaDoc.exists) {
+                throw new Error(`Dokumen Zona Parkir `+
+                    `(${idZonaParkirKos}) tidak ditemukan.`);
+              }
+
+              const zonaData = zonaDoc.data();
+              const capacity = zonaData.capacity || 0;
+              const slotBulanan = zonaData.slotDipakaiParkirBulanan || 0;
+              const slotHarian = zonaData.slotDipakaiParkirHarian || 0;
+              const slotHomestay = zonaData.slotDipakaiOlehTamuHomestay || 0;
+
+              const totalDipakai = slotBulanan + slotHarian + slotHomestay;
+              const sisaSlot = capacity - totalDipakai;
+
+              if (sisaSlot <= 0) {
+                info(`[REJECTED] Kuota Parkir Bulanan `+
+                    `Penuh saat Update Penyewaan ID: ${idPenyewaan}`);
+
+                // Revert field pemakaianParkirMobilBulanan ke null
+                await event.data.after.ref.update({
+                  pemakaianParkirMobilBulanan: null,
+                });
+
+                // Kirim notifikasi peringatan ke Admin
+                const adminSnapshot = await db.collection("akun")
+                    .where("role", "==", "admin")
+                    .where("status", "==", "Aktif")
+                    .get();
+
+                if (!adminSnapshot.empty) {
+                  adminSnapshot.forEach((doc) => {
+                    db.collection("notifikasi").add({
+                      idAkun: doc.id,
+                      idDetailReferensi: idPenyewaan,
+                      title: "Penambahan Parkir Bulanan Ditolak",
+                      content:
+                          `Pembaruan penyewaan Kamar No `+
+                          `${dataAfter.infoKamar?.numberRoom ?? "-"} ` +
+                          `gagal menambah fasilitas parkir mobil `+
+                          `karena kuota zona parkir penuh.`,
+                      date: Timestamp.now(),
+                      alreadyRead: false,
+                      notificationType: utils.PARKIR_BULANAN,
+                    });
+                  });
+                }
+              } else {
+                // Kuota masih ada -> Tambah slot bulanan (+1)
+                transaction.update(zonaParkirRef, {
+                  slotDipakaiParkirBulanan: FieldValue.increment(1),
+                });
+              }
+            });
           }
         }
 
