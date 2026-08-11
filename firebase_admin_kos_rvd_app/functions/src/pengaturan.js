@@ -525,7 +525,7 @@ exports.addDendaTagihanOtomatis = onSchedule({
       billsUpdated++;
     }
 
-    // 5. COMMIT
+    // 4. COMMIT
     if (billsUpdated > 0) {
       await batch.commit();
       info(`Berhasil menambahkan denda Rp${DENDA_KETERLAMBATAN} ` +

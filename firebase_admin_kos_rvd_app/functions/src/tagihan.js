@@ -20,24 +20,23 @@ exports.onTagihanUpdate = onDocumentUpdated("tagihan/{tagihanId}",
         const dataBefore = event.data.before.data();
         const dataAfter = event.data.after.data();
 
-        // Jika dokumen dihapus, stop.
-        if (!dataAfter) return null;
+        // Jika dokumen dihapus atau data tidak valid, stop.
+        if (!dataBefore || !dataAfter) return null;
 
         const db = getFirestore();
         const allPromises = [];
 
-        // Cek Logika Perubahan Status
-        // 1. Logika: Belum Lunas -> Menunggu Verifikasi (Notif ke semua Admin)
+        // ==========================================
+        // 1. CEK SKENARIO PERUBAHAN STATUS (KODE ASLI)
+        // ==========================================
         const isToMenungguVerifikasi =
             dataBefore.paymentStatus === utils.BELUM_LUNAS &&
             dataAfter.paymentStatus === utils.MENUNGGU_VERIFIKASI;
 
-        // 2. Logika: Menunggu Verifikasi -> Lunas (Notif ke semua Penghuni)
         const isToLunas =
             dataBefore.paymentStatus === utils.MENUNGGU_VERIFIKASI &&
             dataAfter.paymentStatus === utils.LUNAS;
 
-        // 3. Logika: Penolakan (Notif ke semua Penghuni)
         const isRejected =
             dataBefore.paymentStatus === utils.MENUNGGU_VERIFIKASI &&
             dataAfter.paymentStatus === utils.BELUM_LUNAS &&
@@ -53,8 +52,28 @@ exports.onTagihanUpdate = onDocumentUpdated("tagihan/{tagihanId}",
               dataAfter.paymentStatus === utils.LUNAS &&
               dataAfter.paymentMethod === utils.BANK_TRANSFER;
 
-        if (!isToMenungguVerifikasi && !isToLunasPaymentTransferBank &&
-            !isToLunas && !isRejected && !isToLunasPaymentCash) {
+        // ==========================================
+        // 2. CEK SKENARIO PERUBAHAN DENDA & BILL AMOUNT (TAMBAHAN BARU)
+        // ==========================================
+
+        const isPenaltyAdded =
+              !dataBefore.penaltyFee && dataAfter.penaltyFee === true;
+
+        const isAmountChanged =
+              dataBefore.billAmount !== dataAfter.billAmount;
+
+        // Penanda apakah ada perubahan status bisnis yang valid
+        const isCriticalStatusChange =
+              isToMenungguVerifikasi ||
+              isToLunas ||
+              isRejected ||
+              isToLunasPaymentCash ||
+              isToLunasPaymentTransferBank;
+
+        // EARLY RETURN:
+        // Jika BUKAN 5 transisi status di atas
+        // DAN BUKAN kena denda/ubah bill, maka SKIP!
+        if (!isCriticalStatusChange && !isPenaltyAdded && !isAmountChanged) {
           info(`Tagihan ${tagihanId}: Tidak ada perubahan kritikal. Skip.`);
           return null;
         }
@@ -65,35 +84,50 @@ exports.onTagihanUpdate = onDocumentUpdated("tagihan/{tagihanId}",
         const residentIds = dataAfter.residentAccountIdList || [];
 
         // ==========================================
-        // LOGIKA: Update collection akun field finalBill.paymentStatus
+        // 3. SINKRONISASI KE KOLEKSI AKUN (dataPenghuni.finalBill)
         // ==========================================
         residentIds.forEach((idAkun) => {
           const updateAkunPromise = db.collection("akun").doc(idAkun).get()
               .then((docSnap) => {
                 if (docSnap.exists) {
                   const akunData = docSnap.data();
-                  // Cek apakah idTagihan di finalBill
-                  // sama dengan tagihan yang diupdate
+
+                  // Pastikan tagihan yang di-update
+                  // cocok dengan finalBill aktif penghuni
                   if (akunData?.dataPenghuni?.finalBill?.idTagihan ===
                       tagihanId) {
-                    // Hanya update paymentStatus agar
-                    // periodStart & periodEnd tidak terganggu
-                    return docSnap.ref.update({
-                      "dataPenghuni.finalBill.paymentStatus":
-                      dataAfter.paymentStatus,
-                    });
+                    const updatePayload = {};
+
+                    // A. Update paymentStatus jika ada perubahan status bisnis
+                    if (isCriticalStatusChange) {
+                      updatePayload["dataPenghuni.finalBill.paymentStatus"] =
+                                      dataAfter.paymentStatus;
+                    }
+
+                    // B. Update total jika kena denda atau billAmount berubah
+                    if (isPenaltyAdded || isAmountChanged) {
+                      updatePayload["dataPenghuni.finalBill.total"] =
+                                      dataAfter.billAmount;
+                    }
+
+                    if (Object.keys(updatePayload).length > 0) {
+                      return docSnap.ref.update(updatePayload);
+                    }
                   }
                 }
                 return null;
               }).catch((e) =>
-                error(`Gagal update paymentStatus finalBill akun ${idAkun}`, e),
+                error(`Gagal update finalBill akun ${idAkun}`, e),
               );
 
           allPromises.push(updateAkunPromise);
         });
 
+        // ==========================================
+        // 4. LOGIKA NOTIFIKASI & DASHBOARD STATISTIK (KODE ASLI)
+        // ==========================================
+
         // Skenario 1: Admin (Menunggu Verifikasi)
-        // Notif Admin + Update Statistik
         if (isToMenungguVerifikasi) {
           // A. Update Statistik: Perlu Verif (+1), Belum Lunas (-1)
           const statUpdate = {
@@ -125,7 +159,7 @@ exports.onTagihanUpdate = onDocumentUpdated("tagihan/{tagihanId}",
           });
         }
 
-        // Skenario 2: Penghuni (Lunas)
+        // Skenario 2: Penghuni (Lunas via Admin Verif)
         // Notif Penghuni + Update Statistik
         if (isToLunas) {
           // A. Update Statistik: Perlu Verif (-1)
@@ -135,7 +169,6 @@ exports.onTagihanUpdate = onDocumentUpdated("tagihan/{tagihanId}",
           allPromises.push(utils.updateAdminDashboardStat(db, statsUpdate));
 
           // B. Notif ke Penghuni
-          const residentIds = dataAfter.residentAccountIdList || [];
           residentIds.forEach((idAkun) => {
             allPromises.push(
                 db.collection("notifikasi").add({
@@ -163,8 +196,6 @@ exports.onTagihanUpdate = onDocumentUpdated("tagihan/{tagihanId}",
           allPromises.push(utils.updateAdminDashboardStat(db, statsUpdate));
 
           // B. Notif ke Penghuni (Deadline tgl 15)
-          const residentIds = dataAfter.residentAccountIdList || [];
-
           const dueDateTs = dataAfter.dueDate;
           const deadlineDate = dueDateTs.toDate();
           const deadlineStr = deadlineDate.toLocaleDateString("id-ID", {
@@ -199,7 +230,6 @@ exports.onTagihanUpdate = onDocumentUpdated("tagihan/{tagihanId}",
           };
           allPromises.push(utils.updateAdminDashboardStat(db, statsUpdate));
           // B. Notif ke Penghuni
-          const residentIds = dataAfter.residentAccountIdList || [];
           residentIds.forEach((idAkun) => {
             allPromises.push(
                 db.collection("notifikasi").add({
@@ -225,7 +255,6 @@ exports.onTagihanUpdate = onDocumentUpdated("tagihan/{tagihanId}",
           };
           allPromises.push(utils.updateAdminDashboardStat(db, statsUpdate));
           // B. Notif ke Penghuni
-          const residentIds = dataAfter.residentAccountIdList || [];
           residentIds.forEach((idAkun) => {
             allPromises.push(
                 db.collection("notifikasi").add({
