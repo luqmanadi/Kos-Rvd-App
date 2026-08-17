@@ -129,6 +129,15 @@ fun Long.toDayMonthShortAndYear(zoneId: ZoneId = JAKARTA_ZONE_ID): String {
     return formatter.format(instant)
 }
 
+fun Long.toDayMonthAndYearFull(zoneId: ZoneId = JAKARTA_ZONE_ID): String {
+    val instant: Instant = Instant.ofEpochMilli(this)
+    val pattern = "dd MMMM yyyy"
+    val formatter = DateTimeFormatter
+        .ofPattern(pattern, INDONESIAN_LOCALE)
+        .withZone(zoneId)
+    return formatter.format(instant)
+}
+
 // Set ke jam 00:00:00
 fun Long.toStartOfDay(): Long {
     return Instant.ofEpochMilli(this)

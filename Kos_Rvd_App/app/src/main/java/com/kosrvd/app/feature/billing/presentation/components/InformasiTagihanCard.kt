@@ -384,4 +384,6 @@ val fakeDetailTagihanUi = DetailTagihanUi(
     diskon = null,
     sumDayPeriodeBill = 30,
     prorataDetail = null,
+    paymentMethod = PaymentType.BANK_TRANSFER,
+    penaltyFee = false
 )

@@ -41,7 +41,6 @@ fun PengaturanTagihanScreen(
     Scaffold(
         topBar = {
             TopBarCenterTitle(
-                modifier = Modifier.height(120.dp).padding(top = 10.dp),
                 title = stringResource(R.string.pengaturan_tagihan),
                 onBackClick = { pengaturanTagihanActions(PengaturanTagihanActions.NavigateBack) },
                 isNeedBackIcon = true,

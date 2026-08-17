@@ -30,7 +30,7 @@ fun GeneralTextField(
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default,
+    lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default
 ) {
 
     OutlinedTextField(
@@ -61,6 +61,6 @@ fun GeneralTextField(
                     text = error
                 )
             }
-        },
+        }
     )
 }

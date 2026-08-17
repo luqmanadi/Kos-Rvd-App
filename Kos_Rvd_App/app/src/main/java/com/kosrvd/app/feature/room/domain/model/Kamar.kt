@@ -7,8 +7,6 @@ data class Kamar(
     val idKamar: String,
     val numberRoom: String,
     val price: Harga,
-    val facility: List<String>,
-    val size: String,
     val freeService: List<AlatElektronik>,
     val status: String
 )

@@ -10,15 +10,19 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -26,32 +30,32 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.DoorFront
 import androidx.compose.material.icons.filled.ElectricalServices
 import androidx.compose.material.icons.filled.Garage
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -66,28 +70,29 @@ import com.google.firebase.Timestamp
 import com.kosrvd.app.R
 import com.kosrvd.app.core.data.constant.Constant
 import com.kosrvd.app.core.domain.models.Account
+import com.kosrvd.app.core.domain.models.AlatElektronik
+import com.kosrvd.app.core.domain.models.Harga
 import com.kosrvd.app.core.domain.utils.CustomToastHostState
 import com.kosrvd.app.core.presentation.designsystem.component.appbar.TopBarLeftTitle
 import com.kosrvd.app.core.presentation.designsystem.component.button.ActionOutlineButton
 import com.kosrvd.app.core.presentation.designsystem.component.card.ErrorCard
+import com.kosrvd.app.core.presentation.designsystem.component.date_picker.DatePickerModal
 import com.kosrvd.app.core.presentation.designsystem.component.radio_button.CustomRadioButtonV3
 import com.kosrvd.app.core.presentation.designsystem.component.text.CustomToastHost
 import com.kosrvd.app.core.presentation.designsystem.component.textfield.GeneralTextField
-import com.kosrvd.app.core.presentation.designsystem.theme.KosRvdAppTheme
-import com.kosrvd.app.core.presentation.utils.shimmerEffect
-import com.kosrvd.app.core.domain.models.AlatElektronik
-import com.kosrvd.app.core.domain.models.Harga
-import com.kosrvd.app.feature.room.domain.model.Kamar
-import com.kosrvd.app.core.presentation.designsystem.organism.card.EmptyDataListCard
-import com.kosrvd.app.core.presentation.designsystem.organism.card.InfoItemCard
-import com.kosrvd.app.core.presentation.designsystem.organism.card.InfoSectionCard
+import com.kosrvd.app.core.presentation.designsystem.component.textfield.InputCalendarTextField
 import com.kosrvd.app.core.presentation.designsystem.molecul.dropdown.DropDownCustomV1
 import com.kosrvd.app.core.presentation.designsystem.organism.MultiStepIndicator
 import com.kosrvd.app.core.presentation.designsystem.organism.StepperControlBar
+import com.kosrvd.app.core.presentation.designsystem.organism.card.EmptyDataListCard
+import com.kosrvd.app.core.presentation.designsystem.organism.card.InfoItemCard
+import com.kosrvd.app.core.presentation.designsystem.organism.card.InfoSectionCard
+import com.kosrvd.app.core.presentation.designsystem.theme.KosRvdAppTheme
 import com.kosrvd.app.core.presentation.utils.CardAction
-import com.kosrvd.app.core.presentation.utils.RupiahFormatter
 import com.kosrvd.app.core.presentation.utils.RupiahInputTransformation
 import com.kosrvd.app.core.presentation.utils.ZonaParkirFormatter
+import com.kosrvd.app.core.presentation.utils.shimmerEffect
+import com.kosrvd.app.core.presentation.utils.toDayMonthAndYearFull
 import com.kosrvd.app.core.presentation.utils.toNumberRoomFormat
 import com.kosrvd.app.core.presentation.utils.toRupiahFormat
 import com.kosrvd.app.feature.rental.presentation.component.DataPenghuniCard
@@ -96,13 +101,21 @@ import com.kosrvd.app.feature.rental.presentation.component.InformasiKamarCard
 import com.kosrvd.app.feature.rental.presentation.component.PemakaianElektronikCard
 import com.kosrvd.app.feature.rental.presentation.component.PemakaianParkirMobilCard
 import com.kosrvd.app.feature.rental.presentation.component.RincianBiayaFinalCard
+import com.kosrvd.app.feature.rental.presentation.component.TanggalMulaiSewaCard
+import com.kosrvd.app.feature.room.domain.model.Kamar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun BuatPenyewaanScreen(
+    namaAlatElektronikState: TextFieldState,
+    hargaPemakaianAlatState: TextFieldState,
+    carNameState: TextFieldState,
+    carBrandState: TextFieldState,
+    numberPlateState: TextFieldState,
+    notesState: TextFieldState,
     buatPenyewaanUiState: BuatPenyewaanUiState,
     buatPenyewaanActions: (BuatPenyewaanActions) -> Unit,
     customToastHostState: CustomToastHostState
@@ -117,52 +130,6 @@ fun BuatPenyewaanScreen(
     val carBrandRequester = remember { BringIntoViewRequester() }
     val numberPlateRequester = remember { BringIntoViewRequester() }
     val notesRequester = remember { BringIntoViewRequester() }
-
-    val nameElectronicState = rememberTextFieldState(buatPenyewaanUiState.namaAlatElektronik)
-    LaunchedEffect(nameElectronicState) {
-        snapshotFlow { nameElectronicState.text.toString() }.collectLatest {
-            buatPenyewaanActions(BuatPenyewaanActions.OnUpdateNamaAlatElektronik(it))
-        }
-    }
-
-    val initialPriceElectronicText = rememberSaveable(buatPenyewaanUiState.priceAlatElektronik) {
-        RupiahFormatter.format(buatPenyewaanUiState.priceAlatElektronik)
-    }
-    val priceElectronicState = rememberTextFieldState(initialPriceElectronicText)
-    LaunchedEffect(priceElectronicState) {
-        snapshotFlow { priceElectronicState.text.toString() }.collectLatest {
-            val cleanValue = RupiahFormatter.parseToRaw(it)
-            buatPenyewaanActions(BuatPenyewaanActions.OnUpdatePriceAlatElektronik(cleanValue))
-        }
-    }
-
-    val carNameState = rememberTextFieldState(buatPenyewaanUiState.carName)
-    LaunchedEffect(carNameState) {
-        snapshotFlow { carNameState.text.toString() }.collectLatest {
-            buatPenyewaanActions(BuatPenyewaanActions.OnCarNameChange(it))
-        }
-    }
-
-    val carBrandState = rememberTextFieldState(buatPenyewaanUiState.carBrand)
-    LaunchedEffect(carBrandState) {
-        snapshotFlow { carBrandState.text.toString() }.collectLatest {
-            buatPenyewaanActions(BuatPenyewaanActions.OnCarBrandChange(it))
-        }
-    }
-
-    val numberPlateState = rememberTextFieldState(buatPenyewaanUiState.numberPlate)
-    LaunchedEffect(numberPlateState) {
-        snapshotFlow { numberPlateState.text.toString() }.collectLatest {
-            buatPenyewaanActions(BuatPenyewaanActions.OnNumberPlateChange(it))
-        }
-    }
-
-    val notesState = rememberTextFieldState(buatPenyewaanUiState.notes)
-    LaunchedEffect(notesState) {
-        snapshotFlow { notesState.text.toString() }.collectLatest {
-            buatPenyewaanActions(BuatPenyewaanActions.OnNotesChange(it))
-        }
-    }
 
     Scaffold(
         topBar = {
@@ -219,8 +186,8 @@ fun BuatPenyewaanScreen(
                             coroutineScope = coroutineScope,
                             nameElectronicRequester = nameElectronicRequester,
                             priceElectronicRequester = priceElectronicRequester,
-                            nameElectronicState = nameElectronicState,
-                            priceElectronicState = priceElectronicState,
+                            nameElectronicState = namaAlatElektronikState,
+                            priceElectronicState = hargaPemakaianAlatState,
                             nameElectronicFocus = nameElectronicFocus
                         )
                         4 -> StepFourAddParkingCarUsage(
@@ -247,12 +214,10 @@ fun BuatPenyewaanScreen(
                     hostState = customToastHostState,
                     color = MaterialTheme.colorScheme.error,
                     enter = slideInVertically(
-                        // Enters by sliding in from offset fullHeight to 0.
                         initialOffsetY = { fullHeight -> fullHeight },
                         animationSpec = tween(durationMillis = 150, easing = LinearOutSlowInEasing)
                     ),
                     exit = slideOutVertically(
-                        // Exits by sliding out from offset 0 to fullHeight.
                         targetOffsetY = { fullHeight -> fullHeight },
                         animationSpec = tween(durationMillis = 250, easing = LinearOutSlowInEasing)
                     )
@@ -264,20 +229,8 @@ fun BuatPenyewaanScreen(
                 totalSteps = buatPenyewaanUiState.listNamePage.size,
                 isNextEnabled = buatPenyewaanUiState.isButtonNextEnabled,
                 isButtonSubmitLoading = buatPenyewaanUiState.isButtonSubmitLoading,
-                onBack = {
-                    if (buatPenyewaanUiState.currentPage == 3){
-                        nameElectronicState.clearText()
-                        priceElectronicState.clearText()
-                    }
-                    buatPenyewaanActions(BuatPenyewaanActions.BackPage)
-                         },
-                onNext = {
-                    if (buatPenyewaanUiState.currentPage == 3){
-                        nameElectronicState.clearText()
-                        priceElectronicState.clearText()
-                    }
-                    buatPenyewaanActions(BuatPenyewaanActions.NextPage)
-                         },
+                onBack = { buatPenyewaanActions(BuatPenyewaanActions.BackPage) },
+                onNext = { buatPenyewaanActions(BuatPenyewaanActions.NextPage) },
                 onSubmit = { buatPenyewaanActions(BuatPenyewaanActions.AddPenyewaan)},
                 keyboardController = keyboardController,
                 lastTextButton = R.string.add_rental
@@ -458,9 +411,67 @@ private fun StepTwoSelectPenghuni(
                     )
                 }
             }
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = buildAnnotatedString {
+                        append("Tanggal Masuk Sewa ")
+                        withStyle(style = SpanStyle(color = MaterialTheme.colorScheme.primary)){
+                            append("(Wajib)")
+                        }
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
+                InputCalendarTextField(
+                    selectedText = buatPenyewaanUiState.selectedStartDateMillis?.toDayMonthAndYearFull() ?: "Belum Pilih Tanggal",
+                    trailIcon = Icons.Filled.DateRange,
+                    isError = false,
+                    messageError = null,
+                    onActions = {
+                        buatPenyewaanActions(BuatPenyewaanActions.OpenDatePickerDialog)
+                    }
+                )
+            }
         }
-        Spacer(Modifier.height(30.dp))
+        Spacer(Modifier.height(20.dp))
         InfoAkunPenghuniCard()
+    }
+
+    if (buatPenyewaanUiState.showDialogDatePicker) {
+        DatePickerModal(
+            initialSelectedDateMillis = buatPenyewaanUiState.selectedStartDateMillis,
+            onDismiss = {
+                buatPenyewaanActions(BuatPenyewaanActions.CloseDatePickerDialog)
+            },
+            title = {
+                Text(
+                    text = "Pilih Tanggal Mulai Sewa",
+                    modifier = Modifier.padding(20.dp)
+                )
+            },
+            headline = "Tanggal Dipilih",
+            confirmButton = { enabled, selectedDate ->
+                TextButton(
+                    onClick = {
+                        buatPenyewaanActions(BuatPenyewaanActions.SaveDatePicker(selectedDate))
+                    },
+                    enabled = enabled
+                ) {
+                    Text("Simpan")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = it
+                ) {
+                    Text("Batal")
+                }
+            }
+        )
     }
 }
 
@@ -507,7 +518,7 @@ private fun StepThreeAddElectronicUsage(
                     .onFocusEvent { focusState ->
                         if (focusState.isFocused) {
                             coroutineScope.launch {
-                                delay(500)
+                                delay(500.milliseconds)
                                 nameElectronicRequester.bringIntoView()
                             }
                         }
@@ -531,7 +542,7 @@ private fun StepThreeAddElectronicUsage(
                     .onFocusEvent { focusState ->
                         if (focusState.isFocused) {
                             coroutineScope.launch {
-                                delay(500)
+                                delay(500.milliseconds)
                                 priceElectronicRequester.bringIntoView()
                             }
                         }
@@ -544,6 +555,14 @@ private fun StepThreeAddElectronicUsage(
                     imeAction = ImeAction.Done,
                     keyboardType = KeyboardType.Number,
                 ),
+                leadingIcon = {
+                    Icon(
+                        modifier = Modifier.size(32.dp).offset(x = 5.dp),
+                        painter = painterResource(R.drawable.ic_rupiah_64),
+                        contentDescription = "Logo Rupiah",
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                },
                 lineLimits = TextFieldLineLimits.SingleLine,
                 inputTransformation = RupiahInputTransformation
             )
@@ -554,8 +573,6 @@ private fun StepThreeAddElectronicUsage(
                 onClick = {
                     buatPenyewaanActions(BuatPenyewaanActions.AddAlatElektronik)
                     nameElectronicFocus.requestFocus()
-                    nameElectronicState.clearText()
-                    priceElectronicState.clearText()
                 },
                 text = stringResource(R.string.add_tool),
                 shape = RoundedCornerShape(12.dp),
@@ -681,12 +698,6 @@ private fun StepFourAddParkingCarUsage(
                 selectedItem = buatPenyewaanUiState.selectedZoneParking,
                 onItemSelected = { data ->
                     buatPenyewaanActions(BuatPenyewaanActions.OnSelectedZoneParkingChange(data))
-                    if (data == null){
-                        carNameState.clearText()
-                        carBrandState.clearText()
-                        numberPlateState.clearText()
-                        notesState.clearText()
-                    }
                                  },
                 itemToString = { data ->
                     if (data!= null){
@@ -717,7 +728,7 @@ private fun StepFourAddParkingCarUsage(
                         .onFocusEvent { focusState ->
                             if (focusState.isFocused) {
                                 coroutineScope.launch {
-                                    delay(500)
+                                    delay(500.milliseconds)
                                     carNameRequester.bringIntoView()
                                 }
                             }
@@ -741,7 +752,7 @@ private fun StepFourAddParkingCarUsage(
                         .onFocusEvent { focusState ->
                             if (focusState.isFocused) {
                                 coroutineScope.launch {
-                                    delay(500)
+                                    delay(500.milliseconds)
                                     carBrandRequester.bringIntoView()
                                 }
                             }
@@ -765,7 +776,7 @@ private fun StepFourAddParkingCarUsage(
                         .onFocusEvent { focusState ->
                             if (focusState.isFocused) {
                                 coroutineScope.launch {
-                                    delay(500)
+                                    delay(500.milliseconds)
                                     numberPlateRequester.bringIntoView()
                                 }
                             }
@@ -800,7 +811,7 @@ private fun StepFourAddParkingCarUsage(
                     .onFocusEvent { focusState ->
                         if (focusState.isFocused) {
                             coroutineScope.launch {
-                                delay(500)
+                                delay(500.milliseconds)
                                 notesRequester.bringIntoView()
                             }
                         }
@@ -849,10 +860,10 @@ private fun StepFiveSummary(
         }
         InformasiKamarCard(
             numberRoom = buatPenyewaanUiState.selectedKamar?.numberRoom.toString(),
-            sizeRoom = buatPenyewaanUiState.selectedKamar?.size ?: "",
-            facilityRoom = buatPenyewaanUiState.selectedKamar?.facility ?: emptyList()
+            freeUsageToolElectronicList = buatPenyewaanUiState.selectedKamar?.freeService?.map { it.toolName } ?: emptyList()
         )
         DataPenghuniCard(listPenghuni = buatPenyewaanUiState.listNamePenghuni)
+        TanggalMulaiSewaCard(textTanggal = buatPenyewaanUiState.selectedStartDateMillis?.toDayMonthAndYearFull() ?: "Tidak ada data")
         if (buatPenyewaanUiState.listAlatElektronik.isNotEmpty()){
             PemakaianElektronikCard(listAlatElektronik = buatPenyewaanUiState.listAlatElektronik)
         }
@@ -878,13 +889,12 @@ private fun StepFiveSummary(
 private fun BuatPenyewaanScreenPreview() {
     KosRvdAppTheme {
         // Mock data untuk Kamar
+        val listTool = listOf(AlatElektronik("Magicom", 0L, Constant.ORIGIN_KAMAR_DEFAULT))
         val mockKamar = Kamar(
             idKamar = "1",
             numberRoom = "7",
             price = Harga(onePerson = 1800000L, twoPersons = 2000000L),
-            facility = listOf("Kamar Mandi Dalam", "Kasur Queen", "Lemari", "Meja Belajar"),
-            size = "Sedang",
-            freeService = listOf(AlatElektronik("Magicom", 0L, Constant.ORIGIN_KAMAR_DEFAULT)),
+            freeService = emptyList(),
             status = Constant.ACTIVE
         )
 
@@ -907,18 +917,29 @@ private fun BuatPenyewaanScreenPreview() {
             listPenghuni = listOf(null, mockAccount),
             selectedPenghuniPertama = mockAccount,
             listNamePenghuni = listOf("Aditya Pratama"),
-            currentPage = 5,
+            currentPage = 3,
             isButtonSubmitLoading = true,
             listAlatElektronik = listOf(
                 AlatElektronik("Magicom", 0L, Constant.ORIGIN_KAMAR_DEFAULT),
                 AlatElektronik("Dispenser", 25000L, Constant.ADD_ON)
-            )
+            ),
+            showDialogDatePicker = false,
+            selectedStartDateMillis = null
         )
+
+        val state1 = TextFieldState()
+        val state2 = TextFieldState()
 
         BuatPenyewaanScreen(
             buatPenyewaanUiState = mockUiState,
             buatPenyewaanActions = {},
-            customToastHostState = CustomToastHostState()
+            customToastHostState = CustomToastHostState(),
+            namaAlatElektronikState = state1,
+            hargaPemakaianAlatState = state2,
+            carNameState = state1,
+            carBrandState = state1,
+            numberPlateState = state1,
+            notesState = state1,
         )
     }
 }

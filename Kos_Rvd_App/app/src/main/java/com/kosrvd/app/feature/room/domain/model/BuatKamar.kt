@@ -8,8 +8,6 @@ import com.kosrvd.app.core.domain.models.Harga
 data class BuatKamar(
     val numberRoom: String,
     val price: Harga,
-    val facility: List<String>,
-    val size: String,
     val freeService: List<AlatElektronik>,
     val status: String
 )

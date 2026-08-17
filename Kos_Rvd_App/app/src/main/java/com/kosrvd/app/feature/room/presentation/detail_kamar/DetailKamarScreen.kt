@@ -4,11 +4,8 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,12 +16,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AirlineSeatFlat
-import androidx.compose.material.icons.filled.Bathroom
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ElectricalServices
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Paid
-import androidx.compose.material.icons.filled.Title
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -50,13 +45,12 @@ import com.kosrvd.app.core.presentation.designsystem.component.card.ErrorCard
 import com.kosrvd.app.core.presentation.designsystem.component.dialog.GeneralDialogConfirmationDanger
 import com.kosrvd.app.core.presentation.designsystem.component.dialog.GeneralDialogOnlyDismissDanger
 import com.kosrvd.app.core.presentation.designsystem.component.text.CustomToastHost
-import com.kosrvd.app.core.presentation.designsystem.component.text.OutlineBackgroundInfoText
-import com.kosrvd.app.core.presentation.utils.shimmerEffect
-import com.kosrvd.app.feature.room.domain.model.Kamar
 import com.kosrvd.app.core.presentation.designsystem.organism.card.InfoSectionCard
 import com.kosrvd.app.core.presentation.utils.CardAction
+import com.kosrvd.app.core.presentation.utils.shimmerEffect
 import com.kosrvd.app.core.presentation.utils.toNumberRoomFormat
 import com.kosrvd.app.core.presentation.utils.toRupiahFormat
+import com.kosrvd.app.feature.room.domain.model.Kamar
 
 @Composable
 fun DetailKamarScreen(
@@ -185,26 +179,6 @@ private fun DetailKamarMainContent(
             )
         }
         item { Spacer(Modifier.height(20.dp)) }
-        item(key = "Ukuran Kamar Card") {
-            InfoSectionCard(
-                icon = Icons.Filled.Title,
-                title = stringResource(R.string.size),
-                action = CardAction.NavigationIconSide(
-                    onClick = {
-                        detailKamarActions(DetailKamarActions.NavigateToEditUkuranKamar)
-                    }
-                ),
-                content = {
-                    Text(
-                        text = kamarUi.size,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            )
-        }
-        item { Spacer(Modifier.height(20.dp)) }
         item(key = "Tarif dan Kapasitas Kamar Card") {
             InfoSectionCard(
                 icon = Icons.Filled.Paid,
@@ -262,32 +236,6 @@ private fun DetailKamarMainContent(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                    }
-                }
-            )
-        }
-        item { Spacer(Modifier.height(20.dp)) }
-        item(key = "Fasilitas Kamar Card") {
-            InfoSectionCard(
-                icon = Icons.Filled.Bathroom,
-                title = stringResource(R.string.facility),
-                action = CardAction.NavigationIconSide(
-                    onClick = {
-                        detailKamarActions(DetailKamarActions.NavigateToEditFasilitasKamar)
-                    }
-                ),
-                content = {
-                    FlowRow(
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        kamarUi.facility.forEach { facility ->
-                            OutlineBackgroundInfoText(
-                                text = facility,
-                                colorBg = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface)
-                            )
-                        }
                     }
                 }
             )

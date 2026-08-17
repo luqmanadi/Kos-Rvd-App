@@ -10,9 +10,10 @@ import com.kosrvd.app.presentation.navigation.models.ResultTagihan
 import com.kosrvd.app.core.domain.models.CompressedResult
 import com.kosrvd.app.core.domain.usecase.CheckNetworkUseCase
 import com.kosrvd.app.feature.billing.domain.repository.TagihanRepository
+import com.kosrvd.app.feature.billing.presentation.components.PaymentType
 import javax.inject.Inject
 
-class BayarTagihanLangsungLunasUseCase @Inject constructor(
+class BayarTagihanMethodTransferLangsungLunasUseCase @Inject constructor(
     private val tagihanRepository: TagihanRepository,
     private val storageRepository: StorageRepository,
     private val checkNetworkUseCase: CheckNetworkUseCase
@@ -53,7 +54,8 @@ class BayarTagihanLangsungLunasUseCase @Inject constructor(
             Constant.DATE_UPLOAD_PROOF_FIELD to FieldValue.serverTimestamp(),
             Constant.VERIFICATION_DATE_FIELD to FieldValue.serverTimestamp(),
             Constant.DATE_PAID_OFF_FIELD to FieldValue.serverTimestamp(),
-            Constant.REJECTION_STATEMENT_FIELD to null
+            Constant.REJECTION_STATEMENT_FIELD to null,
+            Constant.PAYMENT_METHOD to PaymentType.BANK_TRANSFER
         )
 
         tagihanRepository.updatePaymentBill(

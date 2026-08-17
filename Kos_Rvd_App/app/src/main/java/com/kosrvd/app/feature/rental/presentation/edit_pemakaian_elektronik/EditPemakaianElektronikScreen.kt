@@ -13,15 +13,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -32,17 +33,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -60,18 +59,19 @@ import com.kosrvd.app.core.presentation.designsystem.component.textfield.General
 import com.kosrvd.app.core.presentation.designsystem.organism.card.InfoItemCard
 import com.kosrvd.app.core.presentation.designsystem.organism.card.InfoSectionCard
 import com.kosrvd.app.core.presentation.utils.CardAction
-import com.kosrvd.app.core.presentation.utils.RupiahFormatter
 import com.kosrvd.app.core.presentation.utils.RupiahInputTransformation
 import com.kosrvd.app.core.presentation.utils.toRupiahFormat
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun EditPemakaianElektronikScreen(
     editPemakaianElektronikUiState: EditPemakaianElektronikUiState,
     editPemakaianElektronikActions: (EditPemakaianElektronikActions) -> Unit,
-    customToastHostState: CustomToastHostState
+    customToastHostState: CustomToastHostState,
+    namaAlatElektronikState: TextFieldState,
+    hargaPemakaianAlatState: TextFieldState
 ) {
     val titleTopBar = if (editPemakaianElektronikUiState.oldListAlatElektronik.isNotEmpty()) {
         stringResource(R.string.edit_usage_tools_electronic)
@@ -104,19 +104,19 @@ fun EditPemakaianElektronikScreen(
             ){
                 EditPemakaianElektronikMainContent(
                     editPemakaianElektronikUiState = editPemakaianElektronikUiState,
-                    editPemakaianElektronikActions = editPemakaianElektronikActions
+                    editPemakaianElektronikActions = editPemakaianElektronikActions,
+                    namaAlatElektronikState = namaAlatElektronikState,
+                    hargaPemakaianAlatState = hargaPemakaianAlatState
                 )
                 CustomToastHost(
                     modifier = Modifier.align(Alignment.TopCenter),
                     hostState = customToastHostState,
                     color = MaterialTheme.colorScheme.error,
                     enter = slideInVertically(
-                        // Enters by sliding in from offset -fullHeight to 0.
                         initialOffsetY = { fullHeight -> -fullHeight },
                         animationSpec = tween(durationMillis = 150, easing = LinearOutSlowInEasing)
                     ),
                     exit = slideOutVertically(
-                        // Exits by sliding out from offset 0 to -fullHeight.
                         targetOffsetY = { fullHeight -> -fullHeight },
                         animationSpec = tween(durationMillis = 250, easing = LinearOutSlowInEasing)
                     )
@@ -137,11 +137,11 @@ fun EditPemakaianElektronikScreen(
                         editPemakaianElektronikActions(EditPemakaianElektronikActions.SaveEditPemakaianElektronik)
                               },
                     text = stringResource(R.string.save),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(15.dp),
+                    shape = RoundedCornerShape(15.dp),
                     isLoading = editPemakaianElektronikUiState.isButtonLoading,
-                    enabled = editPemakaianElektronikUiState.isButtonSubmitEnabled && !editPemakaianElektronikUiState.isButtonLoading,
-                    disableContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
-                    disableContentColor = MaterialTheme.colorScheme.onSurface
+                    enabled = editPemakaianElektronikUiState.isButtonSubmitEnabled,
+                    disableContainerColor = if (editPemakaianElektronikUiState.isButtonLoading) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
+                    disableContentColor = if (editPemakaianElektronikUiState.isButtonLoading) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -153,30 +153,14 @@ fun EditPemakaianElektronikMainContent(
     modifier: Modifier = Modifier,
     editPemakaianElektronikUiState: EditPemakaianElektronikUiState,
     editPemakaianElektronikActions: (EditPemakaianElektronikActions) -> Unit,
+    namaAlatElektronikState: TextFieldState,
+    hargaPemakaianAlatState: TextFieldState
 ) {
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
     val nameElectronicRequester = remember { BringIntoViewRequester() }
     val nameElectronicFocus = remember { FocusRequester() }
     val priceElectronicRequester = remember { BringIntoViewRequester() }
-
-    val nameElectronicState = rememberTextFieldState(editPemakaianElektronikUiState.namaAlatElektronik)
-    LaunchedEffect(nameElectronicState) {
-        snapshotFlow { nameElectronicState.text.toString() }.collectLatest {
-            editPemakaianElektronikActions(EditPemakaianElektronikActions.OnNamaAlatElektronikChange(it))
-        }
-    }
-
-    val initialPriceElectronicText = rememberSaveable(editPemakaianElektronikUiState.priceAlatElektronik) {
-        RupiahFormatter.format(editPemakaianElektronikUiState.priceAlatElektronik)
-    }
-    val priceElectronicState = rememberTextFieldState(initialPriceElectronicText)
-    LaunchedEffect(priceElectronicState) {
-        snapshotFlow { priceElectronicState.text.toString() }.collectLatest {
-            val cleanValue = RupiahFormatter.parseToRaw(it)
-            editPemakaianElektronikActions(EditPemakaianElektronikActions.OnPriceAlatElektronikChange(cleanValue))
-        }
-    }
 
     Column(
         modifier = modifier
@@ -203,12 +187,12 @@ fun EditPemakaianElektronikMainContent(
                         .onFocusEvent { focusState ->
                             if (focusState.isFocused) {
                                 coroutineScope.launch {
-                                    delay(500)
+                                    delay(500.milliseconds)
                                     nameElectronicRequester.bringIntoView()
                                 }
                             }
                         },
-                    state = nameElectronicState,
+                    state = namaAlatElektronikState,
                     isError = false,
                     error = "",
                     label = R.string.enter_name_tools,
@@ -227,14 +211,22 @@ fun EditPemakaianElektronikMainContent(
                         .onFocusEvent { focusState ->
                             if (focusState.isFocused) {
                                 coroutineScope.launch {
-                                    delay(500)
+                                    delay(500.milliseconds)
                                     priceElectronicRequester.bringIntoView()
                                 }
                             }
                         },
-                    state = priceElectronicState,
+                    state = hargaPemakaianAlatState,
                     isError = false,
                     error = "",
+                    leadingIcon = {
+                        Icon(
+                            modifier = Modifier.size(32.dp).offset(x = 5.dp),
+                            painter = painterResource(R.drawable.ic_rupiah_64),
+                            contentDescription = "Logo Rupiah",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    },
                     label = R.string.enter_price_tools,
                     keyboardOptions = KeyboardOptions.Default.copy(
                         imeAction = ImeAction.Done,
@@ -250,8 +242,6 @@ fun EditPemakaianElektronikMainContent(
                     onClick = {
                         editPemakaianElektronikActions(EditPemakaianElektronikActions.AddAlatElektronik)
                         nameElectronicFocus.requestFocus()
-                        nameElectronicState.clearText()
-                        priceElectronicState.clearText()
                     },
                     text = stringResource(R.string.add_tool),
                     shape = RoundedCornerShape(12.dp),

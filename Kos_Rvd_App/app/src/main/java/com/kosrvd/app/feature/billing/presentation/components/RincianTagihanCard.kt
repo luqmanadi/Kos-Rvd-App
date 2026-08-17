@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Garage
 import androidx.compose.material.icons.filled.KingBed
 import androidx.compose.material.icons.filled.Percent
+import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -32,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,6 +53,7 @@ fun RincianBiayaCard(
     modifier: Modifier = Modifier,
     biayaSewaKamar: Long,
     biayaMaintenance: Boolean,
+    penaltyFee: Boolean,
     diskon: Diskon?,
     biayaSewaParkir: Long?,
     pemakaianElektronik: List<AlatElektronik>,
@@ -106,6 +109,21 @@ fun RincianBiayaCard(
                     )
                 }
 
+                // Denda
+                if (penaltyFee) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    RincianItem(
+                        icon = Icons.Filled.PriorityHigh,
+                        title = "Denda Keterlambatan",
+                        subtitle = "Lebih dari Tanggal 18",
+                        amount = "Rp 50.000",
+                        titleColor = MaterialTheme.colorScheme.error,
+                        amountColor = MaterialTheme.colorScheme.error,
+                        iconContainerColor = MaterialTheme.colorScheme.errorContainer,
+                        iconTint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+
                 // Pemakaian Elektronik
                 if (pemakaianElektronik.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
@@ -141,7 +159,11 @@ private fun RincianItem(
     subtitle: String? = null,
     amount: String,
     originalAmount: String? = null, // Parameter untuk harga coret
-    prorataDays: Int? = null        // Parameter untuk memunculkan badge
+    prorataDays: Int? = null,        // Parameter untuk memunculkan badge
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    amountColor: Color = MaterialTheme.colorScheme.onSurface,
+    iconContainerColor: Color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+    iconTint: Color = MaterialTheme.colorScheme.secondary
 ) {
     Row(
         modifier = Modifier
@@ -149,13 +171,17 @@ private fun RincianItem(
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconBox(icon = icon)
+        IconBox(
+            icon = icon,
+            containerColor = iconContainerColor,
+            iconTint = iconTint
+        )
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = titleColor,
                 fontWeight = FontWeight.Normal
             )
             if (prorataDays != null) {
@@ -175,7 +201,7 @@ private fun RincianItem(
             } else if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary
                 )
             }
@@ -195,32 +221,36 @@ private fun RincianItem(
                 text = amount,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = amountColor
             )
         }
     }
 }
 
 @Composable
-private fun IconBox(icon: Any) {
+private fun IconBox(
+    icon: Any,
+    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+    iconTint: Color = MaterialTheme.colorScheme.secondary
+) {
     Surface(
         modifier = Modifier.size(40.dp),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+        color = containerColor
     ) {
         Box(contentAlignment = Alignment.Center) {
             when (icon) {
                 is ImageVector -> Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
+                    tint = iconTint,
                     modifier = Modifier.size(20.dp)
                 )
 
                 is Int -> Icon(
                     painter = painterResource(id = icon),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
+                    tint = iconTint,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -430,6 +460,7 @@ private fun RincianBiayaCardPreview() {
             RincianBiayaCard(
                 biayaSewaKamar = 595000,
                 biayaMaintenance = true,
+                penaltyFee = true,
                 diskon = Diskon(10, 79500, "Promo Kamar Baru"),
                 biayaSewaParkir = 100000,
                 pemakaianElektronik = listOf(

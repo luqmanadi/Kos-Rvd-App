@@ -7,13 +7,13 @@ import androidx.navigation.toRoute
 import com.kosrvd.app.core.domain.usecase.CheckNetworkUseCase
 import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.core.domain.utils.onSuccess
+import com.kosrvd.app.core.presentation.utils.convertMillisToTimeStamp
+import com.kosrvd.app.feature.rental.domain.repository.PenyewaanRepository
+import com.kosrvd.app.feature.rental.presentation.models.toPenyewaUi
 import com.kosrvd.app.presentation.navigation.NavigationScreen
 import com.kosrvd.app.presentation.navigation.models.AlatElektronikSerialize
 import com.kosrvd.app.presentation.navigation.models.InfoPakaiParkirMobilBulananSerialize
 import com.kosrvd.app.presentation.navigation.models.toInfoPakaiParkirMobilBulananSerialize
-import com.kosrvd.app.feature.rental.domain.repository.PenyewaanRepository
-import com.kosrvd.app.feature.rental.presentation.buat_penyewaan.BuatPenyewaanEvents
-import com.kosrvd.app.feature.rental.presentation.models.toPenyewaUi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +37,7 @@ sealed interface DetailPenyewaEvents {
 sealed interface DetailPenyewaActions {
     data object NavigateBack : DetailPenyewaActions
     data object TryAgain: DetailPenyewaActions
-    data object EndRental: DetailPenyewaActions
+    data class EndRental(val selectedDate: Long): DetailPenyewaActions
     data object ShowDialogEndRental: DetailPenyewaActions
     data object DismissDialogEndRental: DetailPenyewaActions
     data object ShowDialogDeleteRental: DetailPenyewaActions
@@ -70,7 +70,7 @@ class DetailPenyewaanViewModel @Inject constructor(
             DetailPenyewaActions.DismissDialogEndRental -> dismissDialogEndRental()
             DetailPenyewaActions.NavigateBack -> navigateBack()
             DetailPenyewaActions.ShowDialogEndRental -> showDialogEndRental()
-            DetailPenyewaActions.EndRental -> endRental()
+            is DetailPenyewaActions.EndRental -> endRental(actions.selectedDate)
             DetailPenyewaActions.TryAgain -> loadDetailPenyewa()
             DetailPenyewaActions.NavigateToEditPemakaianElektronik -> navigateToEditPemakaianElektronik()
             DetailPenyewaActions.NavigateToEditPemakaianParkirMobil -> navigateToEditPemakaianParkirMobil()
@@ -160,7 +160,7 @@ class DetailPenyewaanViewModel @Inject constructor(
         }
     }
 
-    private fun endRental() {
+    private fun endRental(selectedDate: Long) {
         viewModelScope.launch {
             _state.update { it.copy(isButtonLoadingEndRental = true) }
 
@@ -180,7 +180,9 @@ class DetailPenyewaanViewModel @Inject constructor(
 
             val idPenyewa = _state.value.penyewaUi?.idPenyewa ?: ""
 
-            penyewaanRepository.endPenyewaan(idPenyewa)
+            val dateLongToTimestamp = convertMillisToTimeStamp(selectedDate)
+
+            penyewaanRepository.endPenyewaan(idPenyewa, dateLongToTimestamp)
                 .onSuccess {
                     _state.update {
                         it.copy(

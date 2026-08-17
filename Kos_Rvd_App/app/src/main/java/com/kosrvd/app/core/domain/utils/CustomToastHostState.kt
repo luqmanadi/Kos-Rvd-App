@@ -1,6 +1,7 @@
 package com.kosrvd.app.core.domain.utils
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,6 +15,7 @@ import kotlinx.coroutines.sync.withLock
  *
  * @property currentMessage Pesan yang sedang ditampilkan.
  */
+@Stable
 class CustomToastHostState {
 
     // Menyimpan pesan yang sedang ditampilkan.

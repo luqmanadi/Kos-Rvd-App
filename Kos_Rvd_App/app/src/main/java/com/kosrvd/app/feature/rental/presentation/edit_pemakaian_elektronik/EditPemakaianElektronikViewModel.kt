@@ -1,5 +1,8 @@
 package com.kosrvd.app.feature.rental.presentation.edit_pemakaian_elektronik
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,6 +13,7 @@ import com.kosrvd.app.core.domain.usecase.CheckNetworkUseCase
 import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.core.domain.utils.onSuccess
 import com.kosrvd.app.core.presentation.utils.PatternValidation
+import com.kosrvd.app.core.presentation.utils.RupiahFormatter
 import com.kosrvd.app.feature.rental.domain.repository.PenyewaanRepository
 import com.kosrvd.app.presentation.navigation.NavigationScreen
 import com.kosrvd.app.presentation.navigation.models.AlatElektronikSerialize
@@ -18,6 +22,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,12 +38,6 @@ sealed interface EditPemakaianElektronikEvents {
 
 sealed interface EditPemakaianElektronikActions {
     data object NavigateBack : EditPemakaianElektronikActions
-    data class OnNamaAlatElektronikChange(val namaAlatElektronik: String) :
-        EditPemakaianElektronikActions
-
-    data class OnPriceAlatElektronikChange(val priceAlatElektronik: String) :
-        EditPemakaianElektronikActions
-
     data object AddAlatElektronik : EditPemakaianElektronikActions
     data class RemoveAlatElektronik(val index: Int) : EditPemakaianElektronikActions
     data object SaveEditPemakaianElektronik : EditPemakaianElektronikActions
@@ -49,6 +49,11 @@ class EditPemakaianElektronikViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val checkNetworkUseCase: CheckNetworkUseCase
 ) : ViewModel() {
+
+    // input state form
+    val namaAlatElektronikState = TextFieldState()
+    val hargaPemakaianAlatState = TextFieldState()
+
     private val _state = MutableStateFlow(EditPemakaianElektronikUiState())
     val state = _state.asStateFlow()
 
@@ -63,20 +68,39 @@ class EditPemakaianElektronikViewModel @Inject constructor(
             )
 
         initialData(arguments.idPenyewaan, arguments.listAlatElektronik)
+        observeReactiveStates()
+    }
+
+    private fun observeReactiveStates() {
+        combine(
+            snapshotFlow { namaAlatElektronikState.text },
+            snapshotFlow { hargaPemakaianAlatState.text },
+            _state
+        ) { namaText, hargaText, currentState ->
+            val namaAlat = namaText.toString()
+            val rawPriceString = RupiahFormatter.parseToRaw(hargaText.toString())
+
+            // Validasi nama
+            val isNamaValid = PatternValidation.isNamaElektronikValid(namaAlat)
+            // Validasi harga
+            val isPriceValid = PatternValidation.isHargaSewaValid(rawPriceString)
+
+            val isButtonAddEnabled = isNamaValid && isPriceValid
+            
+            // Cek apakah ada perubahan dari data asli
+            val hasChanged = currentState.listAlatElektronik != currentState.oldListAlatElektronik
+
+            _state.update { it.copy(
+                isButtonAddAlatElektronikEnabled = isButtonAddEnabled,
+                isButtonSubmitEnabled = hasChanged && !it.isButtonLoading
+            ) }
+        }.launchIn(viewModelScope)
     }
 
     fun onActions(actions: EditPemakaianElektronikActions) {
         when (actions) {
             EditPemakaianElektronikActions.AddAlatElektronik -> addAlatElektronik()
             EditPemakaianElektronikActions.NavigateBack -> navigateBack()
-            is EditPemakaianElektronikActions.OnNamaAlatElektronikChange -> onNamaAlatElektronikChange(
-                actions.namaAlatElektronik
-            )
-
-            is EditPemakaianElektronikActions.OnPriceAlatElektronikChange -> onPriceAlatElektronikChange(
-                actions.priceAlatElektronik
-            )
-
             is EditPemakaianElektronikActions.RemoveAlatElektronik -> removeAlatElektronik(actions.index)
             EditPemakaianElektronikActions.SaveEditPemakaianElektronik -> saveEditPemakaianElektronik()
         }
@@ -87,11 +111,7 @@ class EditPemakaianElektronikViewModel @Inject constructor(
             _state.update { it.copy(isButtonLoading = true) }
 
             if (!checkNetworkUseCase()){
-                _state.update {
-                    it.copy(
-                        isButtonLoading = false
-                    )
-                }
+                _state.update { it.copy(isButtonLoading = false) }
                 _events.send(
                     EditPemakaianElektronikEvents.ShowSnackBarError("Gagal Edit Pemakaian Elektronik dikarenakan Tidak ada koneksi internet. Mohon cek kembali jaringan Anda.")
                 )
@@ -113,69 +133,34 @@ class EditPemakaianElektronikViewModel @Inject constructor(
         }
     }
 
-    private fun onPriceAlatElektronikChange(priceAlatElektronik: String) {
-        val isError =
-            if (priceAlatElektronik.isEmpty()) false else !PatternValidation.isHargaSewaValid(
-                priceAlatElektronik
-            )
-        val errorText =
-            if (priceAlatElektronik.isEmpty()) null else PatternValidation.getHargaSewaError(
-                priceAlatElektronik
-            )
-        _state.update {
-            it.copy(
-                priceAlatElektronik = priceAlatElektronik,
-                isPriceAlatElektronikError = isError,
-                priceAlatElektronikError = errorText
-            )
-        }
-        buttonAddAlatElektronikEnabled()
-    }
-
-    private fun onNamaAlatElektronikChange(namaAlatElektronik: String) {
-        val isError =
-            if (namaAlatElektronik.isEmpty()) false else !PatternValidation.isNamaElektronikValid(
-                namaAlatElektronik
-            )
-        val errorText =
-            if (namaAlatElektronik.isEmpty()) null else PatternValidation.getNamaElektronikError(
-                namaAlatElektronik
-            )
-        _state.update {
-            it.copy(
-                namaAlatElektronik = namaAlatElektronik,
-                isNamaAlatElektronikError = isError,
-                namaAlatElektronikError = errorText
-            )
-        }
-        buttonAddAlatElektronikEnabled()
-    }
-
     private fun removeAlatElektronik(index: Int) {
         val currentList = _state.value.listAlatElektronik
         if (index in currentList.indices){
             val newList = currentList.toMutableList().apply { removeAt(index) }
             _state.update { it.copy(listAlatElektronik = newList) }
-            buttonSubmitEnabled()
         }
     }
 
     private fun addAlatElektronik() {
-        val dataAlatElektronik = _state.value.listAlatElektronik
-        val dataAlatElektronikBaru = AlatElektronik(
-            toolName = _state.value.namaAlatElektronik,
-            cost = _state.value.priceAlatElektronik.toLongOrNull() ?: 0L,
+        val namaAlat = namaAlatElektronikState.text.toString()
+        val hargaAlat = hargaPemakaianAlatState.text.toString()
+        val rawPriceString = RupiahFormatter.parseToRaw(hargaAlat)
+        val cost = rawPriceString.toLongOrNull() ?: 0L
+
+        val alatBaru = AlatElektronik(
+            toolName = namaAlat,
+            cost = cost,
             origin = Constant.ADD_ON
         )
+
         _state.update {
             it.copy(
-                listAlatElektronik = dataAlatElektronik + dataAlatElektronikBaru,
-                namaAlatElektronik = "",
-                priceAlatElektronik = "",
-                isButtonAddAlatElektronikEnabled = false // Reset setelah tambah
+                listAlatElektronik = it.listAlatElektronik + alatBaru
             )
         }
-        buttonSubmitEnabled()
+
+        namaAlatElektronikState.clearText()
+        hargaPemakaianAlatState.clearText()
     }
 
     private fun navigateBack() {
@@ -207,25 +192,5 @@ class EditPemakaianElektronikViewModel @Inject constructor(
                 }
             )
         }
-        buttonSubmitEnabled()
-    }
-
-    private fun buttonAddAlatElektronikEnabled() {
-        val currentState = _state.value
-        val isEnabled = currentState.namaAlatElektronik.isNotEmpty() &&
-                !currentState.isNamaAlatElektronikError &&
-                currentState.priceAlatElektronik.isNotEmpty() &&
-                !currentState.isPriceAlatElektronikError
-        _state.update {
-            it.copy(
-                isButtonAddAlatElektronikEnabled = isEnabled
-            )
-        }
-    }
-
-    private fun buttonSubmitEnabled() {
-        val currentState = _state.value
-        val isEnabled = currentState.listAlatElektronik != currentState.oldListAlatElektronik
-        _state.update { it.copy(isButtonSubmitEnabled = isEnabled) }
     }
 }

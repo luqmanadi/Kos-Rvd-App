@@ -24,19 +24,13 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.kosrvd.app.presentation.main.MainViewModel
 import com.kosrvd.app.core.data.constant.Constant
 import com.kosrvd.app.core.domain.utils.rememberCustomToastHostState
-import com.kosrvd.app.presentation.navigation.NavigationGraph
-import com.kosrvd.app.presentation.navigation.NavigationScreen
-import com.kosrvd.app.presentation.navigation.models.CustomNavTypes
-import com.kosrvd.app.presentation.navigation.models.ResultCreatePenyewaan
-import com.kosrvd.app.presentation.navigation.models.ResultLaporanKeluhan
-import com.kosrvd.app.presentation.navigation.models.ResultTagihan
-import com.kosrvd.app.presentation.navigation.models.TemporaryData
 import com.kosrvd.app.core.presentation.designsystem.animation.ScaleTransitionDirection
 import com.kosrvd.app.core.presentation.designsystem.animation.scaleIntoContainer
 import com.kosrvd.app.core.presentation.designsystem.animation.scaleOutOfContainer
+import com.kosrvd.app.core.presentation.preview_image.PreviewImageScreen
+import com.kosrvd.app.core.presentation.result.ResultScreen
 import com.kosrvd.app.core.presentation.utils.CustomToastResultConfig
 import com.kosrvd.app.core.presentation.utils.ObserveAsEvents
 import com.kosrvd.app.core.presentation.utils.ObserveCustomToastResults
@@ -44,19 +38,26 @@ import com.kosrvd.app.core.presentation.utils.ObserveSnackbarResults
 import com.kosrvd.app.core.presentation.utils.ShakeTargetBuatLaporanKeluhan
 import com.kosrvd.app.core.presentation.utils.SnackbarResultConfig
 import com.kosrvd.app.core.presentation.utils.navigateBackWithSendKey
-import com.kosrvd.app.feature.profile.domain.utils.TypeEdit
-import com.kosrvd.app.feature.notification.domain.utils.TypeNotification
-import com.kosrvd.app.presentation.app_shell.MainScreen
+import com.kosrvd.app.feature.billing.presentation.buat_tagihan.BuatTagihanEvents
+import com.kosrvd.app.feature.billing.presentation.buat_tagihan.BuatTagihanScreen
+import com.kosrvd.app.feature.billing.presentation.buat_tagihan.BuatTagihanViewModel
+import com.kosrvd.app.feature.billing.presentation.detail_tagihan.DetailTagihanEvents
+import com.kosrvd.app.feature.billing.presentation.detail_tagihan.DetailTagihanScreen
+import com.kosrvd.app.feature.billing.presentation.detail_tagihan.DetailTagihanViewModel
+import com.kosrvd.app.feature.billing.presentation.pengaturan_tagihan.PengaturanTagihanEvents
+import com.kosrvd.app.feature.billing.presentation.pengaturan_tagihan.PengaturanTagihanScreen
+import com.kosrvd.app.feature.billing.presentation.pengaturan_tagihan.PengaturanTagihanViewModel
 import com.kosrvd.app.feature.complaint.presentation.buat_laporan_keluhan.BuatLaporanKeluhanEvents
 import com.kosrvd.app.feature.complaint.presentation.buat_laporan_keluhan.BuatLaporanKeluhanScreen
 import com.kosrvd.app.feature.complaint.presentation.buat_laporan_keluhan.BuatLaporanKeluhanViewModel
 import com.kosrvd.app.feature.complaint.presentation.detail_keluhan.DetailKeluhanEvents
 import com.kosrvd.app.feature.complaint.presentation.detail_keluhan.DetailKeluhanScreen
 import com.kosrvd.app.feature.complaint.presentation.detail_keluhan.DetailKeluhanViewModel
+import com.kosrvd.app.feature.notification.domain.utils.TypeNotification
 import com.kosrvd.app.feature.notification.presentation.list_notification.NotificationEvents
 import com.kosrvd.app.feature.notification.presentation.list_notification.NotificationScreen
 import com.kosrvd.app.feature.notification.presentation.list_notification.NotificationViewModel
-import com.kosrvd.app.core.presentation.preview_image.PreviewImageScreen
+import com.kosrvd.app.feature.profile.domain.utils.TypeEdit
 import com.kosrvd.app.feature.profile.presentation.detail_profile.DetailProfileEvents
 import com.kosrvd.app.feature.profile.presentation.detail_profile.DetailProfileScreen
 import com.kosrvd.app.feature.profile.presentation.detail_profile.DetailProfileViewModel
@@ -72,16 +73,15 @@ import com.kosrvd.app.feature.profile.presentation.edit_photo_profile.EditPhotoP
 import com.kosrvd.app.feature.profile.presentation.reset_password.ResetPasswordEvents
 import com.kosrvd.app.feature.profile.presentation.reset_password.ResetPasswordScreen
 import com.kosrvd.app.feature.profile.presentation.reset_password.ResetPasswordViewModel
-import com.kosrvd.app.core.presentation.result.ResultScreen
-import com.kosrvd.app.feature.billing.presentation.buat_tagihan.BuatTagihanEvents
-import com.kosrvd.app.feature.billing.presentation.buat_tagihan.BuatTagihanScreen
-import com.kosrvd.app.feature.billing.presentation.buat_tagihan.BuatTagihanViewModel
-import com.kosrvd.app.feature.billing.presentation.detail_tagihan.DetailTagihanEvents
-import com.kosrvd.app.feature.billing.presentation.detail_tagihan.DetailTagihanScreen
-import com.kosrvd.app.feature.billing.presentation.detail_tagihan.DetailTagihanViewModel
-import com.kosrvd.app.feature.billing.presentation.pengaturan_tagihan.PengaturanTagihanEvents
-import com.kosrvd.app.feature.billing.presentation.pengaturan_tagihan.PengaturanTagihanScreen
-import com.kosrvd.app.feature.billing.presentation.pengaturan_tagihan.PengaturanTagihanViewModel
+import com.kosrvd.app.presentation.app_shell.MainScreen
+import com.kosrvd.app.presentation.main.MainViewModel
+import com.kosrvd.app.presentation.navigation.NavigationGraph
+import com.kosrvd.app.presentation.navigation.NavigationScreen
+import com.kosrvd.app.presentation.navigation.models.CustomNavTypes
+import com.kosrvd.app.presentation.navigation.models.ResultCreatePenyewaan
+import com.kosrvd.app.presentation.navigation.models.ResultLaporanKeluhan
+import com.kosrvd.app.presentation.navigation.models.ResultTagihan
+import com.kosrvd.app.presentation.navigation.models.TemporaryData
 import kotlinx.coroutines.launch
 import kotlin.reflect.typeOf
 
@@ -145,8 +145,7 @@ fun RootNavGraph(
         zonaParkirGraph(navController = navController)
         kamarGraph(navController = navController)
 
-        composable<NavigationScreen.DetailTagihan> { backStackEntry ->
-            val idTagihan = backStackEntry.toRoute<NavigationScreen.DetailTagihan>().idTagihan
+        composable<NavigationScreen.DetailTagihan> {
 
             val detailTagihanViewModel = hiltViewModel<DetailTagihanViewModel>()
             val detailTagihanUiState by detailTagihanViewModel.state.collectAsStateWithLifecycle()
@@ -196,16 +195,12 @@ fun RootNavGraph(
                 }
             }
 
-            LaunchedEffect(idTagihan) {
-                detailTagihanViewModel.loadDetailTagihan(idTagihan)
-            }
-
             DetailTagihanScreen(
-                idTagihan = idTagihan,
                 customToastHostState = customToastHostState,
                 detailTagihanUiState = detailTagihanUiState,
                 detailTagihanActions = detailTagihanViewModel::onActions,
-                uploadProofOfPaymentRequester = uploadProofOfPaymentRequester
+                uploadProofOfPaymentRequester = uploadProofOfPaymentRequester,
+                alasanPenolakanState = detailTagihanViewModel.alasanPenolakanState,
             )
         }
 
@@ -245,7 +240,9 @@ fun RootNavGraph(
             BuatTagihanScreen(
                 buatTagihanUiState = buatTagihanUiState,
                 buatTagihanActions = buatTagihanViewModel::onActions,
-                customToastHostState = customToastHostState
+                customToastHostState = customToastHostState,
+                percentageDiscountState = buatTagihanViewModel.percentageDiscountState,
+                descriptionDiscountState = buatTagihanViewModel.descriptionDiscountState,
             )
         }
 

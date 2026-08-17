@@ -6,6 +6,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,23 +42,33 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.compose.ui.util.fastJoinToString
+import com.google.firebase.Timestamp
 import com.kosrvd.app.R
 import com.kosrvd.app.core.data.constant.Constant
+import com.kosrvd.app.core.domain.models.AlatElektronik
+import com.kosrvd.app.core.domain.models.Harga
 import com.kosrvd.app.core.domain.utils.CustomToastHostState
 import com.kosrvd.app.core.presentation.designsystem.component.appbar.TopBarLeftTitle
+import com.kosrvd.app.core.presentation.designsystem.component.button.ActionButton
 import com.kosrvd.app.core.presentation.designsystem.component.button.ActionDangerButton
+import com.kosrvd.app.core.presentation.designsystem.component.button.ActionOutlineButton
 import com.kosrvd.app.core.presentation.designsystem.component.card.ErrorCard
+import com.kosrvd.app.core.presentation.designsystem.component.date_picker.DatePickerModal
 import com.kosrvd.app.core.presentation.designsystem.component.dialog.GeneralDialogConfirmationDanger
 import com.kosrvd.app.core.presentation.designsystem.component.text.CustomToastHost
-import com.kosrvd.app.core.presentation.utils.shimmerEffect
 import com.kosrvd.app.core.presentation.designsystem.organism.card.InfoSectionCard
+import com.kosrvd.app.core.presentation.designsystem.theme.KosRvdAppTheme
 import com.kosrvd.app.core.presentation.utils.CardAction
 import com.kosrvd.app.core.presentation.utils.ZonaParkirFormatter
+import com.kosrvd.app.core.presentation.utils.shimmerEffect
 import com.kosrvd.app.core.presentation.utils.toDayMonthAndYear
 import com.kosrvd.app.core.presentation.utils.toRupiahFormat
+import com.kosrvd.app.feature.rental.domain.model.InfoKamarSewa
+import com.kosrvd.app.feature.rental.domain.model.InfoPenghuni
 import com.kosrvd.app.feature.rental.presentation.models.PenyewaUi
 
 @Composable
@@ -131,17 +143,55 @@ fun DetailPenyewaanScreen(
         }
 
         if (detailPenyewaanUiState.showDialogEndRental) {
-            GeneralDialogConfirmationDanger(
-                onConfirm = {
-                    detailPenyewaActions(DetailPenyewaActions.EndRental)
+            DatePickerModal(
+                title = {
+                    Column(
+                        modifier = Modifier.padding(top = 20.dp, bottom = 10.dp).padding(horizontal = 20.dp),
+                    ) {
+                        Text(
+                            "Konfirmasi Akhiri Sewa",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Silakan Pilih Tanggal akhiri sewa!",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 },
+                headline = "Tanggal Dipilih",
+                initialSelectedDateMillis = null,
                 onDismiss = {
                     detailPenyewaActions(DetailPenyewaActions.DismissDialogEndRental)
                 },
-                title = stringResource(R.string.dialog_confirmation_end_the_lease),
-                description = stringResource(R.string.description_dialog_confirmation_end_the_lease),
-                isLoadingButton = detailPenyewaanUiState.isButtonLoadingEndRental,
-                buttonCancelEnabled = !detailPenyewaanUiState.isButtonLoadingEndRental
+                confirmButton = { enabled , dateSelected ->
+                    ActionButton(
+                        text = stringResource(R.string.save),
+                        onClick = {
+                            detailPenyewaActions(DetailPenyewaActions.EndRental(dateSelected))
+                        },
+                        enabled = enabled,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .padding(end = 10.dp, bottom = 10.dp)
+                            .width(120.dp)
+                            .height(50.dp),
+                        isLoading = detailPenyewaanUiState.isButtonLoadingEndRental,
+                        disableContentColor = MaterialTheme.colorScheme.onSurface,
+                        disableContainerColor = MaterialTheme.colorScheme.surfaceDim
+                    )
+                },
+                dismissButton = {
+                    ActionOutlineButton(
+                        text = stringResource(R.string.cancel),
+                        onClick = it,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.size(120.dp, 50.dp),
+                        enabled = !detailPenyewaanUiState.isButtonLoadingEndRental
+                    )
+                },
             )
         }
 
@@ -269,38 +319,20 @@ private fun DetailPenyewaMainContent(
                 },
                 footer = if (penyewaUi.rentalStatus == Constant.ACTIVE) {
                     {
-                        if (usageElectronic.isEmpty()) {
-                            Row(
-                                modifier = Modifier,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Tambah Pemakaian",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = "Detail",
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Edit Pemakaian",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = "Detail",
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                        val footerText = if (usageElectronic.isEmpty()) stringResource(R.string.add_usage) else stringResource(R.string.edit_usage)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = footerText,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = "Detail",
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
                 } else {
@@ -346,38 +378,20 @@ private fun DetailPenyewaMainContent(
                 },
                 footer = if (penyewaUi.rentalStatus == Constant.ACTIVE) {
                     {
-                        if (usageParking == null) {
-                            Row(
-                                modifier = Modifier,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Tambah Pemakaian",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = "Detail",
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Edit Pemakaian",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = "Detail",
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                        val footerText = if (usageParking == null) stringResource(R.string.add_usage) else stringResource(R.string.edit_usage)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = footerText,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = "Detail",
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
                 } else {
@@ -479,5 +493,48 @@ private fun DetailPenyewaMainContent(
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DetailPenyewaanScreenPreview() {
+    KosRvdAppTheme {
+        val listResident = listOf(
+            InfoPenghuni("efefef", "Aji"),
+        )
+
+        // Mock UiState diset ke halaman konfirmasi (Step 5)
+        val mockUiState = DetailPenyewaanUiState(
+            idPenyewa = "ffefefe",
+            isLoading = false,
+            penyewaUi = PenyewaUi(
+                idPenyewa = "efefefef",
+                listResident = listResident,
+                infoKamar = InfoKamarSewa(
+                    idKamar = "eefefe",
+                    currentRoomRentalCost = Harga(5000000L, null),
+                    numberRoom = "1"
+                ),
+                pemakaianAlatElektronikBulanan = emptyList(),
+                pemakaianParkirMobilBulanan = null,
+                rentalStartDate = Timestamp.now(),
+                rentalCompletionDate = null,
+                rentalStatus = "Aktif",
+                totalMonthlyBill = "Rp400.0000"
+            ),
+            loadError = null,
+            showDialogEndRental = false,
+            isButtonLoadingEndRental = false,
+            showDialogDeleteRental = false,
+            isButtonLoadingDeleteRental = false
+        )
+
+        DetailPenyewaanScreen(
+            detailPenyewaanUiState = mockUiState,
+            detailPenyewaActions = {},
+            customToastHostState = CustomToastHostState(),
+            colorToast = Color.Red
+        )
     }
 }

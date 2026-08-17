@@ -34,16 +34,12 @@ android {
         }
     }
     namespace = "com.kosrvd.app"
-    compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
-        }
-    }
+    compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
         applicationId = "com.kosrvd.app"
-        minSdk = 24
-        targetSdk = 36
+        minSdk = libs.versions.minSdk.get().toInt()
+        targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
 
@@ -53,6 +49,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -86,7 +83,6 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             isDebuggable = true
             isJniDebuggable = true
-            isShrinkResources = false
         }
     }
     compileOptions {
@@ -178,6 +174,8 @@ dependencies {
     // dagger hilt and ksp dagger hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
+    ksp(libs.kotlin.metadata.lib)
+    annotationProcessor(libs.kotlin.metadata.lib)
 
     // Coil
     implementation(libs.coil.compose)

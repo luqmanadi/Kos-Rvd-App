@@ -40,7 +40,7 @@ class LogInUseCase @Inject constructor(
             .onError { return cleanupAndError(it) }
 
         // add fcm token to fcm token field in account collection
-        addFcmTokenUseCase(uid).onError { return cleanupAndError(it) }
+        addFcmTokenUseCase().onError { return cleanupAndError(it) }
 
         // return success
         return Result.Success(true)

@@ -1,5 +1,6 @@
 package com.kosrvd.app.feature.billing.presentation.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,11 +41,15 @@ fun CashPaymentInstructionCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFE0ECEB) // Pale teal background
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
         )
     ) {
         Column(
-            modifier = Modifier.padding(24.dp)
+            modifier = Modifier.padding(20.dp)
         ) {
             // Header
             Row(
@@ -53,7 +58,7 @@ fun CashPaymentInstructionCard(
                 Icon(
                     imageVector = Icons.Default.Payments,
                     contentDescription = null,
-                    tint = Color(0xFF00505A), // Dark teal
+                    tint = MaterialTheme.colorScheme.primary, // Dark teal
                     modifier = Modifier.size(24.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
@@ -61,7 +66,7 @@ fun CashPaymentInstructionCard(
                     text = "Instruksi Pembayaran Tunai",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF00505A)
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -121,7 +126,7 @@ private fun InstructionItem(
                 lineHeight = 24.sp,
                 fontWeight = FontWeight.Medium
             ),
-            color = Color(0xFF37474F) // Charcoal gray
+            color = MaterialTheme.colorScheme.onSurface // Charcoal gray
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
@@ -130,7 +135,7 @@ private fun InstructionItem(
                 lineHeight = 24.sp,
                 fontWeight = FontWeight.Normal
             ),
-            color = Color(0xFF37474F)
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }

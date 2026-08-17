@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -28,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -51,7 +51,7 @@ fun CustomPaymentTypeSelector(
             .fillMaxWidth()
             .height(56.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xFFE9E9E9)) // Light grey background like in image
+            .background(MaterialTheme.colorScheme.surfaceContainer) // Light grey background like in image
             .padding(4.dp)
         ) {
         val maxWidth = maxWidth
@@ -71,10 +71,11 @@ fun CustomPaymentTypeSelector(
         Box(
             modifier = Modifier
                 .offset(x = indicatorOffset)
+                // Use lambda offset for better performance when animating
                 .width(tabWidth)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFF00505A)) // Dark teal background like in image
+                .background(MaterialTheme.colorScheme.primary) // Dark teal background like in image
         )
 
         Row(modifier = Modifier.fillMaxSize()) {
@@ -105,8 +106,8 @@ private fun PaymentTab(
     onClick: () -> Unit
 ) {
     val textColor by animateColorAsState(
-        targetValue = if (isSelected) Color.White else Color(0xFF424242),
-        animationSpec = tween(durationMillis = 200),
+        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.secondary,
+        animationSpec = tween(durationMillis = 300),
         label = "TextColor"
     )
 
@@ -116,7 +117,7 @@ private fun PaymentTab(
             .clip(RoundedCornerShape(16.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = null, // Disable ripple to keep it clean like a segmented control
+                indication = null, // Keep it clean without ripple
                 onClick = onClick
             ),
         contentAlignment = Alignment.Center
@@ -131,16 +132,12 @@ private fun PaymentTab(
     }
 }
 
-// Add simple tween for color animation if needed
-private fun <T> tween(durationMillis: Int) = androidx.compose.animation.core.tween<T>(durationMillis)
-
-
 @Preview(showBackground = true)
 @Composable
 private fun CustomPaymentTypeSelectorPreview() {
     KosRvdAppTheme {
         var selectedType by remember { mutableStateOf(PaymentType.BANK_TRANSFER) }
-        Box(modifier = Modifier.padding(16.dp)) {
+        Box(modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp)) {
             CustomPaymentTypeSelector(
                 selectedType = selectedType,
                 onTypeSelected = { selectedType = it }

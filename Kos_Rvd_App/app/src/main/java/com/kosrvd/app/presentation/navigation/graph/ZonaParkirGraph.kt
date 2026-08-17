@@ -147,14 +147,14 @@ fun NavGraphBuilder.zonaParkirGraph(
                     message = "BIAYA HARIAN BERHASIL DIEDIT"
                 )
             ){
-                if (
+                colorShowBanner = if (
                     customToastHostState.currentMessage == "NAMA ZONA PARKIR BERHASIL DIEDIT" ||
                     customToastHostState.currentMessage == "BIAYA BULANAN BERHASIL DIEDIT" ||
                     customToastHostState.currentMessage == "BIAYA HARIAN BERHASIL DIEDIT"
                 ){
-                    colorShowBanner = Color(0xFF006877)
+                    Color(0xFF006877)
                 } else {
-                    colorShowBanner = Color(0xFFBA1A1A)
+                    Color(0xFFBA1A1A)
                 }
             }
 
@@ -190,7 +190,10 @@ fun NavGraphBuilder.zonaParkirGraph(
             TambahZonaParkiranMobilScreen(
                 tambahZonaParkiranMobilUiState = tambahZonaParkiranMobilUiState,
                 tambahZonaParkiranMobilActions = tambahZonaParkiranMobilViewModel::onActions,
-                customToastHostState = customToastHostState
+                customToastHostState = customToastHostState,
+                biayaBulananState = tambahZonaParkiranMobilViewModel.biayaBulananState,
+                biayaHarianState = tambahZonaParkiranMobilViewModel.biayaHarianState,
+                namaZonaState = tambahZonaParkiranMobilViewModel.namaZonaState,
             )
         }
         composable<NavigationScreen.EditZonaParkirScreen> {
@@ -228,7 +231,10 @@ fun NavGraphBuilder.zonaParkirGraph(
             EditZonaParkiranMobilScreen(
                 editZonaParkiranMobilUiState = editZonaParkiranMobilUiState,
                 editZonaParkiranMobilActions = editZonaParkiranMobilViewModel::onActions,
-                customToastHostState = customToastHostState
+                customToastHostState = customToastHostState,
+                biayaBulananState = editZonaParkiranMobilViewModel.biayaBulananState,
+                biayaHarianState = editZonaParkiranMobilViewModel.biayaHarianState,
+                namaZonaState = editZonaParkiranMobilViewModel.namaZonaState,
             )
         }
     }

@@ -1,5 +1,6 @@
 package com.kosrvd.app.core.services
 
+import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
@@ -8,7 +9,6 @@ import androidx.core.app.NotificationCompat
 import com.google.firebase.Timestamp
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import com.kosrvd.app.presentation.main.MainActivity
 import com.kosrvd.app.R
 import com.kosrvd.app.core.domain.models.FcmToken
 import com.kosrvd.app.core.domain.repository.AccountRepository
@@ -16,6 +16,7 @@ import com.kosrvd.app.core.domain.repository.AuthRepository
 import com.kosrvd.app.core.domain.repository.DeviceInfoProvider
 import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.core.domain.utils.onSuccess
+import com.kosrvd.app.presentation.main.MainActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 import java.util.Random
 import javax.inject.Inject
 
+@SuppressLint("MissingFirebaseInstanceTokenRefresh")
 @AndroidEntryPoint
 class KosRvdFirebaseMessagingService : FirebaseMessagingService() {
 
@@ -38,9 +40,9 @@ class KosRvdFirebaseMessagingService : FirebaseMessagingService() {
 
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    override fun onNewToken(token: String) {
-        super.onNewToken(token)
-       updateFcmToken(token)
+    override fun onRegistered(installationId: String) {
+        super.onRegistered(installationId)
+        updateFcmToken(installationId)
     }
 
     private fun updateFcmToken(token: String) {

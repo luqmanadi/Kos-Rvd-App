@@ -4,9 +4,6 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,26 +18,21 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Paid
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -56,23 +48,26 @@ import com.kosrvd.app.core.presentation.designsystem.component.button.ActionButt
 import com.kosrvd.app.core.presentation.designsystem.component.card.ErrorCard
 import com.kosrvd.app.core.presentation.designsystem.component.radio_button.CustomRadioButtonV1
 import com.kosrvd.app.core.presentation.designsystem.component.text.CustomToastHost
+import com.kosrvd.app.core.presentation.designsystem.component.textfield.InputCalendarTextField
+import com.kosrvd.app.core.presentation.designsystem.molecul.dropdown.DropDownCustomV1
+import com.kosrvd.app.core.presentation.designsystem.organism.card.EmptyItemDataCard
 import com.kosrvd.app.core.presentation.designsystem.theme.KosRvdAppTheme
 import com.kosrvd.app.core.presentation.utils.convertMillisToTimeStamp
-import com.kosrvd.app.core.presentation.designsystem.organism.card.EmptyItemDataCard
-import com.kosrvd.app.core.presentation.designsystem.molecul.dropdown.DropDownCustomV1
 import com.kosrvd.app.core.presentation.utils.toNumberRoomFormat
 import com.kosrvd.app.feature.billing.presentation.components.AddDiskonCard
 import com.kosrvd.app.feature.billing.presentation.components.DateRangePickerModalPeriodTagihan
 import com.kosrvd.app.feature.billing.presentation.components.InfoDetailBuatTagihanCard
 import com.kosrvd.app.feature.billing.presentation.components.RincianBiayaCard
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun BuatTagihanScreen(
     buatTagihanUiState: BuatTagihanUiState,
     buatTagihanActions: (BuatTagihanActions) -> Unit,
-    customToastHostState: CustomToastHostState
+    customToastHostState: CustomToastHostState,
+    percentageDiscountState: TextFieldState,
+    descriptionDiscountState: TextFieldState,
 ) {
     Scaffold(
         topBar = {
@@ -100,7 +95,9 @@ fun BuatTagihanScreen(
                     modifier = Modifier.padding(innerPadding),
                     buatTagihanUiState = buatTagihanUiState,
                     buatTagihanActions = buatTagihanActions,
-                    customToastHostState = customToastHostState
+                    customToastHostState = customToastHostState,
+                    percentageDiscountState = percentageDiscountState,
+                    descriptionDiscountState = descriptionDiscountState
                 )
             }
         }
@@ -112,7 +109,9 @@ private fun BuatTagihanContent(
     modifier: Modifier = Modifier,
     buatTagihanUiState: BuatTagihanUiState,
     buatTagihanActions: (BuatTagihanActions) -> Unit,
-    customToastHostState: CustomToastHostState
+    customToastHostState: CustomToastHostState,
+    percentageDiscountState: TextFieldState,
+    descriptionDiscountState: TextFieldState,
 ) {
     val state = rememberScrollState()
 
@@ -124,34 +123,20 @@ private fun BuatTagihanContent(
 
     val selectDateRangeRequester = remember { BringIntoViewRequester() }
 
-    val percentageDiscountState = rememberTextFieldState(buatTagihanUiState.percentageDiscount)
-    LaunchedEffect(percentageDiscountState) {
-        snapshotFlow { percentageDiscountState.text.toString() }.collectLatest {
-            buatTagihanActions(BuatTagihanActions.UpdatePercentageDiscount(it))
-        }
-    }
-
-    val descriptionDiscountState = rememberTextFieldState(buatTagihanUiState.descriptionDiscount)
-    LaunchedEffect(descriptionDiscountState) {
-        snapshotFlow { descriptionDiscountState.text.toString() }.collectLatest {
-            buatTagihanActions(BuatTagihanActions.UpdateDescriptionDiscount(it))
-        }
-    }
-
     LaunchedEffect(
-        buatTagihanUiState.isPercentageDiscountError,
-        buatTagihanUiState.isDescriptionDiscountError,
+        buatTagihanUiState.shakeTriggerPercentageDiscountError,
+        buatTagihanUiState.shakeTriggerDescriptionDiscountError,
         buatTagihanUiState.isSelectedPeriodError
     ) {
         if (buatTagihanUiState.isSelectedPeriodError) {
-            delay(300)
+            delay(300.milliseconds)
             selectDateRangeRequester.bringIntoView()
         } else if (buatTagihanUiState.isPercentageDiscountError) {
-            delay(300)
+            delay(300.milliseconds)
             percentageDiscountRequester.bringIntoView()
             percentageDiscountFocus.requestFocus()
         } else if (buatTagihanUiState.isDescriptionDiscountError) {
-            delay(300)
+            delay(300.milliseconds)
             descriptionDiscountRequester.bringIntoView()
             descriptionDiscountFocus.requestFocus()
         }
@@ -233,39 +218,16 @@ private fun BuatTagihanContent(
                         fontWeight = FontWeight.Bold
                     )
 
-                    OutlinedTextField(
-                        value = buatTagihanUiState.selectedPeriod ?: "",
-                        onValueChange = { },
-                        label = { Text(stringResource(R.string.choose_date_range)) },
-                        trailingIcon = {
-                            Icon(
-                                Icons.Filled.DateRange,
-                                contentDescription = stringResource(R.string.choose_date_range)
-                            )
-                        },
-                        readOnly = true,
+                    InputCalendarTextField(
+                        modifier = Modifier.bringIntoViewRequester(selectDateRangeRequester),
+                        selectedText = buatTagihanUiState.selectedPeriod ?: "",
+                        label = R.string.choose_date_range,
+                        trailIcon = Icons.Filled.DateRange,
                         isError = buatTagihanUiState.isSelectedPeriodError,
-                        supportingText = {
-                            if (buatTagihanUiState.isSelectedPeriodError) {
-                                Text(
-                                    text = buatTagihanUiState.selectedPeriodError?.asString() ?: ""
-                                )
-                            }
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .bringIntoViewRequester(selectDateRangeRequester)
-                            .fillMaxWidth()
-                            .pointerInput(buatTagihanUiState.selectedPeriod) {
-                                awaitEachGesture {
-                                    awaitFirstDown(pass = PointerEventPass.Initial)
-                                    val upEvent =
-                                        waitForUpOrCancellation(pass = PointerEventPass.Initial)
-                                    if (upEvent != null) {
-                                        buatTagihanActions(BuatTagihanActions.ShowDateRangePickerDialog)
-                                    }
-                                }
-                            }
+                        messageError = buatTagihanUiState.selectedPeriodError?.asString(),
+                        onActions = {
+                            buatTagihanActions(BuatTagihanActions.ShowDateRangePickerDialog)
+                        }
                     )
                 }
 
@@ -359,7 +321,8 @@ private fun BuatTagihanContent(
                             pemakaianElektronik = buatTagihanUiState.itemSelected.pemakaianAlatElektronikBulanan,
                             totalTagihan = buatTagihanUiState.totalBill,
                             sumDayPeriodeBill = buatTagihanUiState.sumDayPeriodeBill,
-                            prorataDetail = buatTagihanUiState.prorataDetail
+                            prorataDetail = buatTagihanUiState.prorataDetail,
+                            penaltyFee = false
                         )
                     } else {
                         EmptyItemDataCard(
@@ -385,7 +348,7 @@ private fun BuatTagihanContent(
                     height = 45.dp,
                     onClick = { buatTagihanActions(BuatTagihanActions.BuatTagihan) },
                     text = stringResource(R.string.make_a_bill),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(15.dp),
+                    shape = RoundedCornerShape(15.dp),
                     isLoading = buatTagihanUiState.isButtonLoading,
                     enabled = !buatTagihanUiState.isButtonLoading
                 )
@@ -443,7 +406,9 @@ private fun BuatTagihanScreenPreview() {
         BuatTagihanScreen(
             buatTagihanUiState = buatTagihanUiState,
             buatTagihanActions = {},
-            customToastHostState = CustomToastHostState()
+            customToastHostState = CustomToastHostState(),
+            percentageDiscountState = TextFieldState(),
+            descriptionDiscountState = TextFieldState(),
         )
     }
 }

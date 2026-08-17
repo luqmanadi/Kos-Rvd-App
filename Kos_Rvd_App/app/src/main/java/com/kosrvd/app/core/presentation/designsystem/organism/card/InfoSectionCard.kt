@@ -148,24 +148,6 @@ fun InfoSectionCard(
 @Preview(showBackground = true)
 @Composable
 private fun InfoSectionCardPreview() {
-
-    @Composable {
-        Row(
-            modifier = Modifier,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "2 Orang",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Spacer(Modifier.width(10.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Detail",
-                tint = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
     KosRvdAppTheme {
         InfoSectionCard(
             Modifier.padding(20.dp),

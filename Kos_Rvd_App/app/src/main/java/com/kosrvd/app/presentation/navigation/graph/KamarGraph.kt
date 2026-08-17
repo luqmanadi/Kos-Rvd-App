@@ -16,10 +16,6 @@ import androidx.navigation.navigation
 import androidx.navigation.toRoute
 import com.kosrvd.app.core.data.constant.Constant
 import com.kosrvd.app.core.domain.utils.rememberCustomToastHostState
-import com.kosrvd.app.presentation.navigation.NavigationGraph
-import com.kosrvd.app.presentation.navigation.NavigationScreen
-import com.kosrvd.app.presentation.navigation.models.CustomNavTypes
-import com.kosrvd.app.presentation.navigation.models.EditTypeKamar
 import com.kosrvd.app.core.presentation.utils.CustomToastResultConfig
 import com.kosrvd.app.core.presentation.utils.ObserveAsEvents
 import com.kosrvd.app.core.presentation.utils.ObserveCustomToastResults
@@ -37,6 +33,10 @@ import com.kosrvd.app.feature.room.presentation.edit_kamar.EditKamarViewModel
 import com.kosrvd.app.feature.room.presentation.list_kamar.ListKamarEvents
 import com.kosrvd.app.feature.room.presentation.list_kamar.ListKamarScreen
 import com.kosrvd.app.feature.room.presentation.list_kamar.ListKamarViewModel
+import com.kosrvd.app.presentation.navigation.NavigationGraph
+import com.kosrvd.app.presentation.navigation.NavigationScreen
+import com.kosrvd.app.presentation.navigation.models.CustomNavTypes
+import com.kosrvd.app.presentation.navigation.models.EditTypeKamar
 import kotlinx.coroutines.launch
 import kotlin.reflect.typeOf
 
@@ -144,32 +144,22 @@ fun NavGraphBuilder.kamarGraph(
                     message = "NOMOR KAMAR BERHASIL DIEDIT"
                 ),
                 CustomToastResultConfig(
-                    key = Constant.UPDATE_UKURAN_KAMAR_KEY,
-                    message = "UKURAN KAMAR BERHASIL DIEDIT"
-                ),
-                CustomToastResultConfig(
                     key = Constant.UPDATE_TARIF_KAPASITAS_KAMAR_KEY,
                     message = "TARIF DAN KAPASITAS KAMAR BERHASIL DIEDIT"
                 ),
                 CustomToastResultConfig(
                     key = Constant.UPDATE_PEMAKAIAN_ALAT_ELEKTRO_GRATIS_KEY,
                     message = "PEMAKAIAN ALAT GRATIS BERHASIL DIEDIT"
-                ),
-                CustomToastResultConfig(
-                    key = Constant.UPDATE_FASILITAS_KAMAR_KEY,
-                    message = "FASILITAS BERHASIL DIEDIT"
                 )
             ){
-                if (
+                colorShowBanner = if (
                     customToastHostState.currentMessage == "NOMOR KAMAR BERHASIL DIEDIT" ||
-                    customToastHostState.currentMessage == "UKURAN KAMAR BERHASIL DIEDIT" ||
                     customToastHostState.currentMessage == "TARIF DAN KAPASITAS KAMAR BERHASIL DIEDIT" ||
-                    customToastHostState.currentMessage == "PEMAKAIAN ALAT GRATIS BERHASIL DIEDIT" ||
-                    customToastHostState.currentMessage == "FASILITAS BERHASIL DIEDIT"
-                    ) {
-                    colorShowBanner = Color(0xFF006877)
+                    customToastHostState.currentMessage == "PEMAKAIAN ALAT GRATIS BERHASIL DIEDIT"
+                ) {
+                    Color(0xFF006877)
                 } else {
-                    colorShowBanner = Color(0xFFBA1A1A)
+                    Color(0xFFBA1A1A)
                 }
             }
 
@@ -184,10 +174,6 @@ fun NavGraphBuilder.kamarGraph(
         composable<NavigationScreen.EditKamarScreen>(
             typeMap = mapOf(typeOf<EditTypeKamar>() to CustomNavTypes.EditTypeKamarType)
         ) {
-            val arguments = it.toRoute<NavigationScreen.EditKamarScreen>()
-            val typeEditKamar = arguments.typeEditKamar
-            val editTypeKamar = arguments.editTypeKamar
-
             val editKamarViewModel = hiltViewModel<EditKamarViewModel>()
             val editKamarUiState by editKamarViewModel.state.collectAsStateWithLifecycle()
             val customToastHostState = rememberCustomToastHostState()
@@ -203,17 +189,11 @@ fun NavGraphBuilder.kamarGraph(
                             TypeEditKamar.EDIT_NOMOR_KAMAR -> {
                                 navController.navigateBackWithSendKey(Constant.UPDATE_NOMOR_KAMAR_KEY)
                             }
-                            TypeEditKamar.EDIT_UKURAN_KAMAR -> {
-                                navController.navigateBackWithSendKey(Constant.UPDATE_UKURAN_KAMAR_KEY)
-                            }
                             TypeEditKamar.EDIT_TARIF_KAMAR -> {
                                 navController.navigateBackWithSendKey(Constant.UPDATE_TARIF_KAPASITAS_KAMAR_KEY)
                             }
                             TypeEditKamar.EDIT_LAYANAN_ALAT_ELEKTRONIK_GRATIS -> {
                                 navController.navigateBackWithSendKey(Constant.UPDATE_PEMAKAIAN_ALAT_ELEKTRO_GRATIS_KEY)
-                            }
-                            TypeEditKamar.EDIT_FASILITAS_KAMAR -> {
-                                navController.navigateBackWithSendKey(Constant.UPDATE_FASILITAS_KAMAR_KEY)
                             }
                         }
                     }
@@ -229,8 +209,10 @@ fun NavGraphBuilder.kamarGraph(
                 editKamarUiState = editKamarUiState,
                 editKamarActions = editKamarViewModel::onActions,
                 customToastHostState = customToastHostState,
-                typeEditKamar = typeEditKamar,
-                editTypeKamar = editTypeKamar
+                numberRoomState = editKamarViewModel.numberRoomState,
+                namaAlatElektronikState = editKamarViewModel.namaAlatElektronikState,
+                tarifSatuOrangState = editKamarViewModel.tarifSatuOrangState,
+                tarifDuaOrangState = editKamarViewModel.tarifDuaOrangState
             )
         }
         composable<NavigationScreen.BuatKamarScreen> {
@@ -258,7 +240,11 @@ fun NavGraphBuilder.kamarGraph(
             BuatKamarScreen(
                 buatKamarUiState = buatKamarUiState,
                 buatKamarActions = buatKamarViewModel::onActions,
-                customToastHostState = customToastHostState
+                customToastHostState = customToastHostState,
+                numberRoomState = buatKamarViewModel.numberRoomState,
+                namaAlatElektronikState = buatKamarViewModel.namaAlatElektronikState,
+                tarifSatuOrangState = buatKamarViewModel.tarifSatuOrangState,
+                tarifDuaOrangState = buatKamarViewModel.tarifDuaOrangState,
             )
         }
     }

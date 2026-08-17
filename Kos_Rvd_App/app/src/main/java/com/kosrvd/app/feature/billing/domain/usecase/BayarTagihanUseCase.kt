@@ -10,6 +10,7 @@ import com.kosrvd.app.presentation.navigation.models.ResultTagihan
 import com.kosrvd.app.core.domain.models.CompressedResult
 import com.kosrvd.app.core.domain.usecase.CheckNetworkUseCase
 import com.kosrvd.app.feature.billing.domain.repository.TagihanRepository
+import com.kosrvd.app.feature.billing.presentation.components.PaymentType
 import javax.inject.Inject
 
 class BayarTagihanUseCase @Inject constructor(
@@ -51,7 +52,8 @@ class BayarTagihanUseCase @Inject constructor(
             Constant.PAYMENT_STATUS_FIELD to Constant.MENUNGGU_VERIFIKASI,
             Constant.PROOF_OF_PAYMENT_FIELD to photoUrl,
             Constant.DATE_UPLOAD_PROOF_FIELD to FieldValue.serverTimestamp(),
-            Constant.REJECTION_STATEMENT_FIELD to null
+            Constant.REJECTION_STATEMENT_FIELD to null,
+            Constant.PAYMENT_METHOD to PaymentType.BANK_TRANSFER
         )
 
         tagihanRepository.updatePaymentBill(

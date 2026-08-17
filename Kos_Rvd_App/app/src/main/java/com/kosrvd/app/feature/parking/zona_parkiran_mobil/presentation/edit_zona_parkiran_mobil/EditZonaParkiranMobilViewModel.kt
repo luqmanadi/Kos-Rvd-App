@@ -1,5 +1,8 @@
 package com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.edit_zona_parkiran_mobil
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -7,15 +10,17 @@ import androidx.navigation.toRoute
 import com.kosrvd.app.core.domain.usecase.CheckNetworkUseCase
 import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.core.domain.utils.onSuccess
-import com.kosrvd.app.presentation.navigation.NavigationScreen
 import com.kosrvd.app.core.presentation.utils.PatternValidation
-import com.kosrvd.app.feature.complaint.presentation.detail_keluhan.DetailKeluhanEvents
+import com.kosrvd.app.core.presentation.utils.RupiahFormatter
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.repository.ZonaParkiranMobilRepository
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.utils.TypeEditZonaParkir
+import com.kosrvd.app.presentation.navigation.NavigationScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -29,9 +34,6 @@ sealed interface EditZonaParkiranMobilEvents {
 
 sealed interface EditZonaParkiranMobilActions {
     data object NavigateBack: EditZonaParkiranMobilActions
-    data class UpdateNamaZona(val namaZona: String): EditZonaParkiranMobilActions
-    data class UpdateBiayaBulanan(val biayaBulanan: String): EditZonaParkiranMobilActions
-    data class UpdateBiayaHarian(val biayaHarian: String): EditZonaParkiranMobilActions
     data object SaveEditZonaParkiranMobil: EditZonaParkiranMobilActions
 }
 
@@ -41,6 +43,11 @@ class EditZonaParkiranMobilViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val checkNetworkUseCase: CheckNetworkUseCase
 ): ViewModel() {
+
+    val namaZonaState = TextFieldState()
+    val biayaBulananState = TextFieldState()
+    val biayaHarianState = TextFieldState()
+    
     private val _state = MutableStateFlow(EditZonaParkiranMobilUiState())
     val state = _state.asStateFlow()
 
@@ -49,6 +56,7 @@ class EditZonaParkiranMobilViewModel @Inject constructor(
 
     init {
         val arguments = savedStateHandle.toRoute<NavigationScreen.EditZonaParkirScreen>()
+        
         initialDataState(
             idZonaParkiran = arguments.idZonaParkir,
             typeEditZonaParkir = arguments.typeEditZonaParkir,
@@ -56,108 +64,104 @@ class EditZonaParkiranMobilViewModel @Inject constructor(
             biayaHarian = arguments.biayaHarian.toString(),
             namaZona = arguments.namaZona ?: ""
         )
+
+        observeInputChanges()
+    }
+
+    private fun observeInputChanges() {
+        combine(
+            snapshotFlow { namaZonaState.text },
+            snapshotFlow { biayaBulananState.text },
+            snapshotFlow { biayaHarianState.text },
+            _state
+        ) { nameText, monthlyText, dailyText, currentState ->
+            val name = nameText.toString()
+            val monthlyRaw = RupiahFormatter.parseToRaw(monthlyText.toString())
+            val dailyRaw = RupiahFormatter.parseToRaw(dailyText.toString())
+
+            // Validation
+            val isNameValid = PatternValidation.isNamaZonaValid(name)
+            val isMonthlyValid = PatternValidation.isBiayaBulananValid(monthlyRaw)
+            val isDailyValid = PatternValidation.isBiayaHarianValid(dailyRaw)
+
+            // Button Enabled Logic
+            val hasChanged = when (currentState.typeEditZonaParkir) {
+                TypeEditZonaParkir.EDIT_BIAYA_BULANAN -> {
+                    monthlyRaw != currentState.oldBiayaBulanan && monthlyRaw.isNotBlank()
+                }
+                TypeEditZonaParkir.EDIT_BIAYA_HARIAN -> {
+                    dailyRaw != currentState.oldBiayaHarian && dailyRaw.isNotBlank()
+                }
+                TypeEditZonaParkir.EDIT_NAMA_ZONA -> {
+                    name != currentState.oldZoneName && name.isNotBlank()
+                }
+                null -> false
+            }
+
+            _state.update { it.copy(
+                zoneName = name,
+                biayaBulanan = monthlyRaw,
+                biayaHarian = dailyRaw,
+                isZoneNameError = name.isNotEmpty() && !isNameValid,
+                zoneNameError = if (name.isNotEmpty() && !isNameValid) PatternValidation.getNamaZonaError(name) else null,
+                isBiayaBulananError = monthlyRaw.isNotEmpty() && !isMonthlyValid,
+                biayaBulananError = if (monthlyRaw.isNotEmpty() && !isMonthlyValid) PatternValidation.getBiayaBulananError(monthlyRaw) else null,
+                isBiayaHarianError = dailyRaw.isNotEmpty() && !isDailyValid,
+                biayaHarianError = if (dailyRaw.isNotEmpty() && !isDailyValid) PatternValidation.getBiayaHarianError(dailyRaw) else null,
+                buttonEnabled = hasChanged && !it.isButtonLoading
+            ) }
+        }.launchIn(viewModelScope)
     }
 
     fun onActions(actions: EditZonaParkiranMobilActions){
         when(actions){
             EditZonaParkiranMobilActions.SaveEditZonaParkiranMobil -> editZonaParkiranMobil()
             EditZonaParkiranMobilActions.NavigateBack -> navigateBack()
-            is EditZonaParkiranMobilActions.UpdateBiayaBulanan -> updateBiayaBulanan(actions.biayaBulanan)
-            is EditZonaParkiranMobilActions.UpdateBiayaHarian -> updateBiayaHarian(actions.biayaHarian)
-            is EditZonaParkiranMobilActions.UpdateNamaZona -> updateNamaZona(actions.namaZona)
-        }
-    }
-
-    private fun updateNamaZona(namaZona: String) {
-        val namaZonaError = PatternValidation.getNamaZonaError(namaZona)
-        val isNamaZonaValid = PatternValidation.isNamaZonaValid(namaZona)
-        _state.update {
-            it.copy(
-                zoneName = namaZona,
-                isZoneNameError = !isNamaZonaValid,
-                zoneNameError = namaZonaError
-            )
-        }
-    }
-
-    private fun updateBiayaHarian(biayaHarian: String) {
-        val biayaHarianError = PatternValidation.getBiayaHarianError(biayaHarian)
-        val isBiayaHarianValid = PatternValidation.isBiayaHarianValid(biayaHarian)
-        _state.update {
-            it.copy(
-                biayaHarian = biayaHarian,
-                isBiayaHarianError = !isBiayaHarianValid,
-                biayaHarianError = biayaHarianError
-            )
-        }
-    }
-
-    private fun updateBiayaBulanan(biayaBulanan: String) {
-        val biayaBulananError = PatternValidation.getBiayaBulananError(biayaBulanan)
-        val isBiayaBulananValid = PatternValidation.isBiayaBulananValid(biayaBulanan)
-        _state.update {
-            it.copy(
-                biayaBulanan = biayaBulanan,
-                isBiayaBulananError = !isBiayaBulananValid,
-                biayaBulananError = biayaBulananError
-            )
         }
     }
 
     private fun editZonaParkiranMobil() {
         viewModelScope.launch {
+            val currentState = _state.value
             _state.update { it.copy(isButtonLoading = true) }
+            
             if (!checkNetworkUseCase()){
-                val typeEdit = when(_state.value.typeEditZonaParkir){
+                val typeEdit = when(currentState.typeEditZonaParkir){
                     TypeEditZonaParkir.EDIT_BIAYA_BULANAN -> "Biaya Bulanan"
                     TypeEditZonaParkir.EDIT_NAMA_ZONA -> "Nama Zona"
                     TypeEditZonaParkir.EDIT_BIAYA_HARIAN -> "Biaya Harian"
                     null -> "Type Edit Kosong"
                 }
-                _state.update {
-                    it.copy(
-                        isButtonLoading = false
-                    )
-                }
+                _state.update { it.copy(isButtonLoading = false) }
                 _events.send(
                     EditZonaParkiranMobilEvents.ShowSnackBarError("Gagal Perbarui $typeEdit dikarenakan Tidak ada koneksi internet. Mohon cek kembali jaringan Anda.")
                 )
                 return@launch
             }
-            val idZonaParkiran = _state.value.idZonaParkir
-            when(_state.value.typeEditZonaParkir){
+            
+            val idZonaParkiran = currentState.idZonaParkir
+            when(val typeEdit = currentState.typeEditZonaParkir){
                 TypeEditZonaParkir.EDIT_BIAYA_BULANAN -> {
-                    val biayaBulanan = _state.value.biayaBulanan
-                    val biayaBulananError = PatternValidation.getBiayaBulananError(biayaBulanan)
+                    val biayaBulanan = currentState.biayaBulanan
                     val isBiayaBulananValid = PatternValidation.isBiayaBulananValid(biayaBulanan)
 
                     if (!isBiayaBulananValid){
-                        _state.update {
-                            it.copy(
-                                isButtonLoading = false,
-                                isBiayaBulananError = true,
-                                shakeTriggerBiayaBulananError = _state.value.shakeTriggerBiayaBulananError + 1,
-                                biayaBulananError = biayaBulananError
-                            )
-                        }
+                        _state.update { it.copy(
+                            isButtonLoading = false,
+                            isBiayaBulananError = true,
+                            shakeTriggerBiayaBulananError = it.shakeTriggerBiayaBulananError + 1,
+                            biayaBulananError = PatternValidation.getBiayaBulananError(biayaBulanan)
+                        ) }
                         return@launch
-                    }
-
-                    _state.update {
-                        it.copy(
-                            isBiayaBulananError = false,
-                            biayaBulananError = null
-                        )
                     }
 
                     zonaParkiranMobilRepository.updateMonthlyFee(
                         idZonaParkir = idZonaParkiran,
-                        monthlyFeeBaru = biayaBulanan.toLong()
+                        monthlyFeeBaru = biayaBulanan.toLongOrNull() ?: 0L
                     )
                         .onSuccess {
                             _state.update { it.copy(isButtonLoading = false) }
-                            _events.send(EditZonaParkiranMobilEvents
-                                .NavigateBackSuccessEditZonaParkiranMobil(TypeEditZonaParkir.EDIT_BIAYA_BULANAN))
+                            _events.send(EditZonaParkiranMobilEvents.NavigateBackSuccessEditZonaParkiranMobil(typeEdit))
                         }
                         .onError { result ->
                             _state.update { it.copy(isButtonLoading = false) }
@@ -165,37 +169,26 @@ class EditZonaParkiranMobilViewModel @Inject constructor(
                         }
                 }
                 TypeEditZonaParkir.EDIT_BIAYA_HARIAN -> {
-                    val biayaHarian = _state.value.biayaHarian
-                    val biayaHarianError = PatternValidation.getBiayaHarianError(biayaHarian)
+                    val biayaHarian = currentState.biayaHarian
                     val isBiayaHarianValid = PatternValidation.isBiayaHarianValid(biayaHarian)
 
                     if (!isBiayaHarianValid){
-                        _state.update {
-                            it.copy(
-                                isButtonLoading = false,
-                                isBiayaHarianError = true,
-                                shakeTriggerBiayaHarianError = _state.value.shakeTriggerBiayaHarianError + 1,
-                                biayaHarianError = biayaHarianError
-                            )
-                        }
+                        _state.update { it.copy(
+                            isButtonLoading = false,
+                            isBiayaHarianError = true,
+                            shakeTriggerBiayaHarianError = it.shakeTriggerBiayaHarianError + 1,
+                            biayaHarianError = PatternValidation.getBiayaHarianError(biayaHarian)
+                        ) }
                         return@launch
-                    }
-
-                    _state.update {
-                        it.copy(
-                            isBiayaHarianError = false,
-                            biayaHarianError = null
-                        )
                     }
 
                     zonaParkiranMobilRepository.updateDailyCosts(
                         idZonaParkir = idZonaParkiran,
-                        dailyCostsBaru = biayaHarian.toLong()
+                        dailyCostsBaru = biayaHarian.toLongOrNull() ?: 0L
                     )
                         .onSuccess {
                             _state.update { it.copy(isButtonLoading = false) }
-                            _events.send(EditZonaParkiranMobilEvents
-                                .NavigateBackSuccessEditZonaParkiranMobil(TypeEditZonaParkir.EDIT_BIAYA_HARIAN))
+                            _events.send(EditZonaParkiranMobilEvents.NavigateBackSuccessEditZonaParkiranMobil(typeEdit))
                         }
                         .onError { result ->
                             _state.update { it.copy(isButtonLoading = false) }
@@ -203,27 +196,17 @@ class EditZonaParkiranMobilViewModel @Inject constructor(
                         }
                 }
                 TypeEditZonaParkir.EDIT_NAMA_ZONA -> {
-                    val namaZona = _state.value.zoneName
-                    val namaZonaError = PatternValidation.getNamaZonaError(namaZona)
+                    val namaZona = currentState.zoneName
                     val isNamaZonaValid = PatternValidation.isNamaZonaValid(namaZona)
 
                     if (!isNamaZonaValid){
-                        _state.update {
-                            it.copy(
-                                isButtonLoading = false,
-                                isZoneNameError = true,
-                                shakeTriggerZoneNameError = _state.value.shakeTriggerZoneNameError + 1,
-                                zoneNameError = namaZonaError
-                            )
-                        }
+                        _state.update { it.copy(
+                            isButtonLoading = false,
+                            isZoneNameError = true,
+                            shakeTriggerZoneNameError = it.shakeTriggerZoneNameError + 1,
+                            zoneNameError = PatternValidation.getNamaZonaError(namaZona)
+                        ) }
                         return@launch
-                    }
-
-                    _state.update {
-                        it.copy(
-                            isZoneNameError = false,
-                            zoneNameError = null
-                        )
                     }
 
                     zonaParkiranMobilRepository.updateZoneName(
@@ -232,8 +215,7 @@ class EditZonaParkiranMobilViewModel @Inject constructor(
                     )
                         .onSuccess {
                             _state.update { it.copy(isButtonLoading = false) }
-                            _events.send(EditZonaParkiranMobilEvents
-                                .NavigateBackSuccessEditZonaParkiranMobil(TypeEditZonaParkir.EDIT_NAMA_ZONA))
+                            _events.send(EditZonaParkiranMobilEvents.NavigateBackSuccessEditZonaParkiranMobil(typeEdit))
                         }
                         .onError { result ->
                             _state.update { it.copy(isButtonLoading = false) }
@@ -255,37 +237,39 @@ class EditZonaParkiranMobilViewModel @Inject constructor(
     }
 
     private fun initialDataState(idZonaParkiran: String, typeEditZonaParkir: TypeEditZonaParkir, biayaBulanan: String, biayaHarian: String, namaZona: String){
-        when (typeEditZonaParkir) {
-            TypeEditZonaParkir.EDIT_BIAYA_BULANAN -> {
-                _state.update {
-                    it.copy(
-                        idZonaParkir = idZonaParkiran,
-                        typeEditZonaParkir = typeEditZonaParkir,
-                        oldBiayaBulanan = biayaBulanan,
-                        biayaBulanan = biayaBulanan,
-                        oldZoneName = namaZona,
-                    )
+        viewModelScope.launch {
+            when (typeEditZonaParkir) {
+                TypeEditZonaParkir.EDIT_BIAYA_BULANAN -> {
+                    biayaBulananState.setTextAndPlaceCursorAtEnd(RupiahFormatter.format(biayaBulanan))
+                    _state.update {
+                        it.copy(
+                            idZonaParkir = idZonaParkiran,
+                            typeEditZonaParkir = typeEditZonaParkir,
+                            oldBiayaBulanan = biayaBulanan,
+                            oldZoneName = namaZona,
+                        )
+                    }
                 }
-            }
-            TypeEditZonaParkir.EDIT_BIAYA_HARIAN -> {
-                _state.update {
-                    it.copy(
-                        idZonaParkir = idZonaParkiran,
-                        typeEditZonaParkir = typeEditZonaParkir,
-                        oldBiayaHarian = biayaHarian,
-                        biayaHarian = biayaHarian,
-                        oldZoneName = namaZona,
-                    )
+                TypeEditZonaParkir.EDIT_BIAYA_HARIAN -> {
+                    biayaHarianState.setTextAndPlaceCursorAtEnd(RupiahFormatter.format(biayaHarian))
+                    _state.update {
+                        it.copy(
+                            idZonaParkir = idZonaParkiran,
+                            typeEditZonaParkir = typeEditZonaParkir,
+                            oldBiayaHarian = biayaHarian,
+                            oldZoneName = namaZona,
+                        )
+                    }
                 }
-            }
-            TypeEditZonaParkir.EDIT_NAMA_ZONA -> {
-                _state.update {
-                    it.copy(
-                        idZonaParkir = idZonaParkiran,
-                        typeEditZonaParkir = typeEditZonaParkir,
-                        oldZoneName = namaZona,
-                        zoneName = namaZona,
-                    )
+                TypeEditZonaParkir.EDIT_NAMA_ZONA -> {
+                    namaZonaState.setTextAndPlaceCursorAtEnd(namaZona)
+                    _state.update {
+                        it.copy(
+                            idZonaParkir = idZonaParkiran,
+                            typeEditZonaParkir = typeEditZonaParkir,
+                            oldZoneName = namaZona,
+                        )
+                    }
                 }
             }
         }

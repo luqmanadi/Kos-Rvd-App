@@ -10,8 +10,6 @@ fun KamarDto.toKamar(): Kamar{
         idKamar = this.idKamar,
         numberRoom = this.numberRoom,
         price = this.price.toHarga(),
-        facility = this.facility,
-        size = this.size,
         freeService = this.freeService.map { it.toAlatElektronik() },
         status = this.status
     )

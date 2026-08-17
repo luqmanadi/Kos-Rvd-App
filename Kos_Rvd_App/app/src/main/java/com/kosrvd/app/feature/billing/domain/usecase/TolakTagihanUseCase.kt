@@ -8,6 +8,7 @@ import com.kosrvd.app.core.domain.utils.Result
 import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.presentation.navigation.models.ResultTagihan
 import com.kosrvd.app.feature.billing.domain.repository.TagihanRepository
+import com.kosrvd.app.feature.billing.presentation.components.PaymentType
 import javax.inject.Inject
 
 class TolakTagihanUseCase @Inject constructor(
@@ -29,6 +30,7 @@ class TolakTagihanUseCase @Inject constructor(
             Constant.PAYMENT_STATUS_FIELD to Constant.BELUM_LUNAS,
             Constant.VERIFICATION_DATE_FIELD to FieldValue.serverTimestamp(),
             Constant.REJECTION_STATEMENT_FIELD to alasanPenolakan,
+            Constant.PAYMENT_METHOD to null
         )
         tagihanRepository.updatePaymentBill(
             idTagihan = idTagihan,

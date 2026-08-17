@@ -1,8 +1,10 @@
 package com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.edit_zona_parkiran_mobil
 
+import androidx.compose.runtime.Immutable
 import com.kosrvd.app.core.presentation.utils.UiText
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.utils.TypeEditZonaParkir
 
+@Immutable
 data class EditZonaParkiranMobilUiState(
     val idZonaParkir: String = "",
     val isButtonLoading: Boolean = false,
@@ -22,4 +24,5 @@ data class EditZonaParkiranMobilUiState(
     val biayaHarianError: UiText? = null,
     val isBiayaHarianError: Boolean = false,
     val shakeTriggerBiayaHarianError: Int = 0,
+    val buttonEnabled: Boolean = false
 )

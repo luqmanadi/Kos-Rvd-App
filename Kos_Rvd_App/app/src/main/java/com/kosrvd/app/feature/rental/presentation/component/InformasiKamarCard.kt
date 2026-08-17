@@ -25,14 +25,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kosrvd.app.core.domain.models.AlatElektronik
 import com.kosrvd.app.core.presentation.designsystem.theme.KosRvdAppTheme
 
 @Composable
 fun InformasiKamarCard(
     modifier: Modifier = Modifier,
     numberRoom: String,
-    sizeRoom: String,
-    facilityRoom: List<String>
+    freeUsageToolElectronicList: List<String>
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -89,42 +89,18 @@ fun InformasiKamarCard(
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
             )
 
-            // Ukuran
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Ukuran",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = sizeRoom,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 12.dp),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-            )
-
-            // Fasilitas
+            // Fasilitas Pemakaian Elektronik Gratis
             Column(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Fasilitas",
+                    text = "Gratis Pemakaian Elektronik",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = facilityRoom.joinToString(", ").ifEmpty { "Tidak ada fasilitas kamar" },
+                    text = freeUsageToolElectronicList.joinToString(", ").ifEmpty { "Tidak ada" },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.End,
@@ -144,13 +120,7 @@ fun InformasiKamarCardPreview() {
         Column(modifier = Modifier.padding(16.dp)) {
             InformasiKamarCard(
                 numberRoom = "7",
-                sizeRoom = "Sedang",
-                facilityRoom = listOf(
-                    "Kamar Mandi Dalam",
-                    "Kasur Queen",
-                    "Lemari",
-                    "Meja Belajar"
-                )
+                freeUsageToolElectronicList = listOf()
             )
         }
     }

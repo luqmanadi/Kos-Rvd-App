@@ -99,18 +99,6 @@ class KamarRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun updateUkuranKamar(
-        idKamar: String,
-        ukuranKamarBaru: String
-    ): Result<Unit, DataError> {
-        return safeCall {
-            db.collection(Constant.KAMAR_COLLECTION)
-                .document(idKamar)
-                .update(Constant.SIZE_FIELD, ukuranKamarBaru)
-                .await()
-        }
-    }
-
     override suspend fun updateTarifKamar(
         idKamar: String,
         tarifKamarBaru: Harga
@@ -131,18 +119,6 @@ class KamarRepositoryImpl @Inject constructor(
             db.collection(Constant.KAMAR_COLLECTION)
                 .document(idKamar)
                 .update(Constant.FREE_SERVICE_FIELD, layananAlatElektronikGratisBaru)
-                .await()
-        }
-    }
-
-    override suspend fun updateFasilitasKamar(
-        idKamar: String,
-        fasilitasKamarBaru: List<String>
-    ): Result<Unit, DataError> {
-        return safeCall {
-            db.collection(Constant.KAMAR_COLLECTION)
-                .document(idKamar)
-                .update(Constant.FACILITY_FIELD, fasilitasKamarBaru)
                 .await()
         }
     }

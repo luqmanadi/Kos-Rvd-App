@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -18,7 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Garage
@@ -27,10 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -56,14 +55,18 @@ import com.kosrvd.app.core.presentation.utils.CardAction
 import com.kosrvd.app.core.presentation.utils.ZonaParkirFormatter
 import com.kosrvd.app.core.presentation.utils.toRupiahFormat
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun EditPemakaianParkirMobilScreen(
     editPemakaianParkirMobilUiState: EditPemakaianParkirMobilUiState,
     editPemakaianParkirMobilActions: (EditPemakaianParkirMobilActions) -> Unit,
-    customToastHostState: CustomToastHostState
+    customToastHostState: CustomToastHostState,
+    carNameState: TextFieldState,
+    carBrandState: TextFieldState,
+    numberPlateState: TextFieldState,
+    notesState: TextFieldState
 ) {
     val titleTopBar = if (editPemakaianParkirMobilUiState.oldSelectedZoneParking != null) {
         stringResource(R.string.edit_usage_parking_car)
@@ -97,19 +100,21 @@ fun EditPemakaianParkirMobilScreen(
             ) {
                 EditPemakaianParkirMobilMainContent(
                     editPemakaianParkirMobilUiState = editPemakaianParkirMobilUiState,
-                    editPemakaianParkirMobilActions = editPemakaianParkirMobilActions
+                    editPemakaianParkirMobilActions = editPemakaianParkirMobilActions,
+                    carNameState = carNameState,
+                    carBrandState = carBrandState,
+                    numberPlateState = numberPlateState,
+                    notesState = notesState
                 )
                 CustomToastHost(
                     modifier = Modifier.align(Alignment.TopCenter),
                     hostState = customToastHostState,
                     color = MaterialTheme.colorScheme.error,
                     enter = slideInVertically(
-                        // Enters by sliding in from offset -fullHeight to 0.
                         initialOffsetY = { fullHeight -> -fullHeight },
                         animationSpec = tween(durationMillis = 150, easing = LinearOutSlowInEasing)
                     ),
                     exit = slideOutVertically(
-                        // Exits by sliding out from offset 0 to -fullHeight.
                         targetOffsetY = { fullHeight -> -fullHeight },
                         animationSpec = tween(durationMillis = 250, easing = LinearOutSlowInEasing)
                     )
@@ -130,6 +135,10 @@ private fun EditPemakaianParkirMobilMainContent(
     modifier: Modifier = Modifier,
     editPemakaianParkirMobilUiState: EditPemakaianParkirMobilUiState,
     editPemakaianParkirMobilActions: (EditPemakaianParkirMobilActions) -> Unit,
+    carNameState: TextFieldState,
+    carBrandState: TextFieldState,
+    numberPlateState: TextFieldState,
+    notesState: TextFieldState
 ) {
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
@@ -141,34 +150,6 @@ private fun EditPemakaianParkirMobilMainContent(
     val textTitleZoneParking = if (editPemakaianParkirMobilUiState.oldSelectedZoneParking != null) {
         stringResource(R.string.title_if_have_rental_parking)
     } else stringResource(R.string.title_if_no_have_rental_parking)
-
-    val carNameState = rememberTextFieldState(editPemakaianParkirMobilUiState.carName)
-    LaunchedEffect(carNameState) {
-        snapshotFlow { carNameState.text.toString() }.collectLatest {
-            editPemakaianParkirMobilActions(EditPemakaianParkirMobilActions.OnCarNameChange(it))
-        }
-    }
-
-    val carBrandState = rememberTextFieldState(editPemakaianParkirMobilUiState.carBrand)
-    LaunchedEffect(carBrandState) {
-        snapshotFlow { carBrandState.text.toString() }.collectLatest {
-            editPemakaianParkirMobilActions(EditPemakaianParkirMobilActions.OnCarBrandChange(it))
-        }
-    }
-
-    val numberPlateState = rememberTextFieldState(editPemakaianParkirMobilUiState.numberPlate)
-    LaunchedEffect(numberPlateState) {
-        snapshotFlow { numberPlateState.text.toString() }.collectLatest {
-            editPemakaianParkirMobilActions(EditPemakaianParkirMobilActions.OnNumberPlateChange(it))
-        }
-    }
-
-    val notesState = rememberTextFieldState(editPemakaianParkirMobilUiState.notes)
-    LaunchedEffect(notesState) {
-        snapshotFlow { notesState.text.toString() }.collectLatest {
-            editPemakaianParkirMobilActions(EditPemakaianParkirMobilActions.OnNotesChange(it))
-        }
-    }
 
     Column(
         modifier = modifier
@@ -277,7 +258,7 @@ private fun EditPemakaianParkirMobilMainContent(
                         .onFocusEvent { focusState ->
                             if (focusState.isFocused) {
                                 coroutineScope.launch {
-                                    delay(500)
+                                    delay(500.milliseconds)
                                     carNameRequester.bringIntoView()
                                 }
                             }
@@ -300,7 +281,7 @@ private fun EditPemakaianParkirMobilMainContent(
                         .onFocusEvent { focusState ->
                             if (focusState.isFocused) {
                                 coroutineScope.launch {
-                                    delay(500)
+                                    delay(500.milliseconds)
                                     carBrandRequester.bringIntoView()
                                 }
                             }
@@ -323,7 +304,7 @@ private fun EditPemakaianParkirMobilMainContent(
                         .onFocusEvent { focusState ->
                             if (focusState.isFocused) {
                                 coroutineScope.launch {
-                                    delay(500)
+                                    delay(500.milliseconds)
                                     numberPlateRequester.bringIntoView()
                                 }
                             }
@@ -357,7 +338,7 @@ private fun EditPemakaianParkirMobilMainContent(
                     .onFocusEvent { focusState ->
                         if (focusState.isFocused) {
                             coroutineScope.launch {
-                                delay(500)
+                                delay(500.milliseconds)
                                 notesRequester.bringIntoView()
                             }
                         }
@@ -398,7 +379,7 @@ private fun TowButtonRow(
                     keyboardController?.hide()
                     editPemakaianParkirMobilActions(EditPemakaianParkirMobilActions.EndPemakaianParkirMobil)
                 },
-                enabled = !editPemakaianParkirMobilUiState.isButtonEndRentalLoading || !editPemakaianParkirMobilUiState.isButtonSubmitLoading,
+                enabled = !editPemakaianParkirMobilUiState.isButtonEndRentalLoading && !editPemakaianParkirMobilUiState.isButtonSubmitLoading,
                 isLoading = editPemakaianParkirMobilUiState.isButtonEndRentalLoading,
                 text = stringResource(R.string.end_the_lease),
                 shape = RoundedCornerShape(15.dp),
@@ -415,9 +396,9 @@ private fun TowButtonRow(
             text = stringResource(R.string.save),
             shape = RoundedCornerShape(15.dp),
             isLoading = editPemakaianParkirMobilUiState.isButtonSubmitLoading,
-            enabled = editPemakaianParkirMobilUiState.isButtonSubmitEnabled && !editPemakaianParkirMobilUiState.isButtonSubmitLoading && !editPemakaianParkirMobilUiState.isButtonEndRentalLoading,
-            disableContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
-            disableContentColor = MaterialTheme.colorScheme.onSurface
+            enabled = editPemakaianParkirMobilUiState.isButtonSubmitEnabled,
+            disableContainerColor = if (editPemakaianParkirMobilUiState.isButtonSubmitLoading) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
+            disableContentColor = if (editPemakaianParkirMobilUiState.isButtonSubmitLoading) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
         )
     }
 }

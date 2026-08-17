@@ -18,7 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -27,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -45,54 +44,21 @@ import com.kosrvd.app.core.presentation.designsystem.component.appbar.TopBarLeft
 import com.kosrvd.app.core.presentation.designsystem.component.button.ActionButton
 import com.kosrvd.app.core.presentation.designsystem.component.text.CustomToastHost
 import com.kosrvd.app.core.presentation.designsystem.component.textfield.GeneralTextField
-import com.kosrvd.app.core.presentation.utils.RupiahFormatter
 import com.kosrvd.app.core.presentation.utils.RupiahInputTransformation
-import com.kosrvd.app.core.presentation.utils.ZonaParkirFormatter
-import com.kosrvd.app.core.presentation.utils.ZonaParkirTransformation
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun TambahZonaParkiranMobilScreen (
     tambahZonaParkiranMobilUiState: TambahZonaParkiranMobilUiState,
     tambahZonaParkiranMobilActions: (TambahZonaParkiranMobilActions) -> Unit,
-    customToastHostState: CustomToastHostState
+    customToastHostState: CustomToastHostState,
+    biayaBulananState: TextFieldState,
+    biayaHarianState: TextFieldState,
+    namaZonaState: TextFieldState
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
-
-    val initialNamaZonaText = remember(tambahZonaParkiranMobilUiState.zoneName) {
-        ZonaParkirFormatter.format(tambahZonaParkiranMobilUiState.zoneName)
-    }
-    val namaZonaState = rememberTextFieldState(initialNamaZonaText)
-    LaunchedEffect(namaZonaState) {
-        snapshotFlow { namaZonaState.text.toString() }.collectLatest {
-            val cleanValue = ZonaParkirFormatter.parseToOriginal(it)
-            tambahZonaParkiranMobilActions(TambahZonaParkiranMobilActions.UpdateNamaZona(cleanValue))
-        }
-    }
-
-    val initialBiayaBulananText = remember(tambahZonaParkiranMobilUiState.biayaBulanan) {
-        RupiahFormatter.format(tambahZonaParkiranMobilUiState.biayaBulanan)
-    }
-    val biayaBulananState = rememberTextFieldState(initialBiayaBulananText)
-    LaunchedEffect(biayaBulananState) {
-        snapshotFlow { biayaBulananState.text.toString() }.collectLatest {
-            val cleanValue = RupiahFormatter.parseToRaw(it)
-            tambahZonaParkiranMobilActions(TambahZonaParkiranMobilActions.UpdateBiayaBulanan(cleanValue))
-        }
-    }
-
-    val initialBiayaHarianText = remember(tambahZonaParkiranMobilUiState.biayaHarian) {
-        RupiahFormatter.format(tambahZonaParkiranMobilUiState.biayaHarian)
-    }
-    val biayaHarianState = rememberTextFieldState(initialBiayaHarianText)
-    LaunchedEffect(biayaHarianState) {
-        snapshotFlow { biayaHarianState.text.toString() }.collectLatest {
-            val cleanValue = RupiahFormatter.parseToRaw(it)
-            tambahZonaParkiranMobilActions(TambahZonaParkiranMobilActions.UpdateBiayaHarian(cleanValue))
-        }
-    }
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -112,17 +78,17 @@ fun TambahZonaParkiranMobilScreen (
     ) {
 
         if (tambahZonaParkiranMobilUiState.isZoneNameError) {
-            delay(400)
+            delay(400.milliseconds)
             namaZonaRequester.bringIntoView()
             namaZonaFocus.requestFocus()
         }
         else if (tambahZonaParkiranMobilUiState.isBiayaBulananError) {
-            delay(400)
+            delay(400.milliseconds)
             biayaBulananRequester.bringIntoView()
             biayaBulananFocus.requestFocus()
         }
         else if (tambahZonaParkiranMobilUiState.isBiayaHarianError) {
-            delay(400)
+            delay(400.milliseconds)
             biayaHarianRequester.bringIntoView()
             biayaHarianFocus.requestFocus()
         }
@@ -166,7 +132,7 @@ fun TambahZonaParkiranMobilScreen (
                         .onFocusEvent { focusState ->
                             if (focusState.isFocused) {
                                 coroutineScope.launch {
-                                    delay(500)
+                                    delay(500.milliseconds)
                                     namaZonaRequester.bringIntoView()
                                 }
                             }
@@ -182,8 +148,7 @@ fun TambahZonaParkiranMobilScreen (
                         capitalization = KeyboardCapitalization.Words
                     ),
                     lineLimits = TextFieldLineLimits.SingleLine,
-                    focusRequester = namaZonaFocus,
-                    inputTransformation = ZonaParkirTransformation
+                    focusRequester = namaZonaFocus
                 )
                 Spacer(Modifier.height(20.dp))
                 Text(
@@ -197,7 +162,7 @@ fun TambahZonaParkiranMobilScreen (
                         .onFocusEvent { focusState ->
                             if (focusState.isFocused) {
                                 coroutineScope.launch {
-                                    delay(500)
+                                    delay(500.milliseconds)
                                     biayaBulananRequester.bringIntoView()
                                 }
                             }
@@ -222,7 +187,7 @@ fun TambahZonaParkiranMobilScreen (
                         .onFocusEvent { focusState ->
                             if (focusState.isFocused) {
                                 coroutineScope.launch {
-                                    delay(500)
+                                    delay(500.milliseconds)
                                     biayaHarianRequester.bringIntoView()
                                 }
                             }

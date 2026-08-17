@@ -73,7 +73,9 @@ class BuatTagihanUseCase @Inject constructor(
             datePaidOff = null,
             dateCreated = Timestamp.now(),
             sumDayPeriodeBill = sumDayPeriodeBill,
-            prorataDetail = prorataDetail
+            prorataDetail = prorataDetail,
+            penaltyFee = false,
+            paymentMethod = null
         )
 
         return tagihanRepository.buatTagihan(modelBuatTagihan)

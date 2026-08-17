@@ -1,15 +1,20 @@
 package com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.tambah_zona_parkiran_mobil
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.core.domain.utils.onSuccess
 import com.kosrvd.app.core.presentation.utils.PatternValidation
+import com.kosrvd.app.core.presentation.utils.RupiahFormatter
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.usecase.TambahZonaParkiranMobilUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -23,9 +28,6 @@ sealed interface TambahZonaParkiranMobilEvents {
 
 sealed interface TambahZonaParkiranMobilActions {
     data object NavigateBack : TambahZonaParkiranMobilActions
-    data class UpdateNamaZona(val namaZona: String): TambahZonaParkiranMobilActions
-    data class UpdateBiayaBulanan(val biayaBulanan: String): TambahZonaParkiranMobilActions
-    data class UpdateBiayaHarian(val biayaHarian: String): TambahZonaParkiranMobilActions
     data object TambahZonaParkiranMobil: TambahZonaParkiranMobilActions
 }
 
@@ -33,143 +35,92 @@ sealed interface TambahZonaParkiranMobilActions {
 class TambahZonaParkiranMobilViewModel @Inject constructor(
     private val tambahZonaParkiranMobilUseCase: TambahZonaParkiranMobilUseCase
 ) : ViewModel() {
+
+    val namaZonaState = TextFieldState()
+    val biayaBulananState = TextFieldState()
+    val biayaHarianState = TextFieldState()
+    
     private val _state = MutableStateFlow(TambahZonaParkiranMobilUiState())
     val state = _state.asStateFlow()
 
     private val _events = Channel<TambahZonaParkiranMobilEvents>()
     val events = _events.receiveAsFlow()
 
+    init {
+        observeInputChanges()
+    }
+
+    private fun observeInputChanges() {
+        combine(
+            snapshotFlow { namaZonaState.text },
+            snapshotFlow { biayaBulananState.text },
+            snapshotFlow { biayaHarianState.text }
+        ) { nameText, monthlyText, dailyText ->
+            val name = nameText.toString()
+            val monthlyRaw = RupiahFormatter.parseToRaw(monthlyText.toString())
+            val dailyRaw = RupiahFormatter.parseToRaw(dailyText.toString())
+
+            val isNameValid = PatternValidation.isNamaZonaValid(name)
+            val isMonthlyValid = PatternValidation.isBiayaBulananValid(monthlyRaw)
+            val isDailyValid = PatternValidation.isBiayaHarianValid(dailyRaw)
+
+            _state.update { it.copy(
+                zoneName = name,
+                biayaBulanan = monthlyRaw,
+                biayaHarian = dailyRaw,
+                isZoneNameError = name.isNotEmpty() && !isNameValid,
+                zoneNameError = if (name.isNotEmpty() && !isNameValid) PatternValidation.getNamaZonaError(name) else null,
+                isBiayaBulananError = monthlyRaw.isNotEmpty() && !isMonthlyValid,
+                biayaBulananError = if (monthlyRaw.isNotEmpty() && !isMonthlyValid) PatternValidation.getBiayaBulananError(monthlyRaw) else null,
+                isBiayaHarianError = dailyRaw.isNotEmpty() && !isDailyValid,
+                biayaHarianError = if (dailyRaw.isNotEmpty() && !isDailyValid) PatternValidation.getBiayaHarianError(dailyRaw) else null,
+                isButtonEnabled = isNameValid && isMonthlyValid && isDailyValid
+            ) }
+        }.launchIn(viewModelScope)
+    }
+
     fun onActions(actions: TambahZonaParkiranMobilActions){
         when(actions){
             TambahZonaParkiranMobilActions.NavigateBack -> navigateBack()
             TambahZonaParkiranMobilActions.TambahZonaParkiranMobil -> tambahZonaParkiranMobil()
-            is TambahZonaParkiranMobilActions.UpdateBiayaBulanan -> updateBiayaBulanan(actions.biayaBulanan)
-            is TambahZonaParkiranMobilActions.UpdateBiayaHarian -> updateBiayaHarian(actions.biayaHarian)
-            is TambahZonaParkiranMobilActions.UpdateNamaZona -> updateNamaZona(actions.namaZona)
-        }
-    }
-
-    private fun updateNamaZona(namaZona: String) {
-        if (namaZona.isEmpty()){
-            _state.update {
-                it.copy(
-                    zoneName = namaZona,
-                    isZoneNameError = false,
-                    zoneNameError = null
-                )
-            }
-            return
-        }
-
-        val namaZonaError = PatternValidation.getNamaZonaError(namaZona)
-        val isNamaZonaValid = PatternValidation.isNamaZonaValid(namaZona)
-        _state.update {
-            it.copy(
-                zoneName = namaZona,
-                isZoneNameError = !isNamaZonaValid,
-                zoneNameError = namaZonaError
-            )
-        }
-    }
-
-    private fun updateBiayaHarian(biayaHarian: String) {
-        if (biayaHarian.isEmpty()){
-            _state.update {
-                it.copy(
-                    biayaHarian = biayaHarian,
-                    isBiayaHarianError = false,
-                    biayaHarianError = null
-                )
-            }
-            return
-        }
-
-        val biayaHarianError = PatternValidation.getBiayaHarianError(biayaHarian)
-        val isBiayaHarianValid = PatternValidation.isBiayaHarianValid(biayaHarian)
-        _state.update {
-            it.copy(
-                biayaHarian = biayaHarian,
-                isBiayaHarianError = !isBiayaHarianValid,
-                biayaHarianError = biayaHarianError
-            )
-        }
-    }
-
-    private fun updateBiayaBulanan(biayaBulanan: String) {
-        if (biayaBulanan.isEmpty()){
-            _state.update {
-                it.copy(
-                    biayaBulanan = biayaBulanan,
-                    isBiayaBulananError = false,
-                    biayaBulananError = null
-                )
-            }
-            return
-        }
-
-        val biayaBulananError = PatternValidation.getBiayaBulananError(biayaBulanan)
-        val isBiayaBulananValid = PatternValidation.isBiayaBulananValid(biayaBulanan)
-        _state.update {
-            it.copy(
-                biayaBulanan = biayaBulanan,
-                isBiayaBulananError = !isBiayaBulananValid,
-                biayaBulananError = biayaBulananError
-            )
         }
     }
 
     private fun tambahZonaParkiranMobil() {
         viewModelScope.launch {
+            val currentState = _state.value
             _state.update { it.copy(isButtonLoading = true) }
 
-            val namaZona = _state.value.zoneName
-            val namaZonaError = PatternValidation.getNamaZonaError(namaZona)
+            val namaZona = currentState.zoneName
+            val biayaBulanan = currentState.biayaBulanan
+            val biayaHarian = currentState.biayaHarian
+
             val isNamaZonaValid = PatternValidation.isNamaZonaValid(namaZona)
-            val shakeTriggerZoneNameError = if (!isNamaZonaValid) _state.value.shakeTriggerZoneNameError + 1 else _state.value.shakeTriggerZoneNameError
-
-            val biayaBulanan = _state.value.biayaBulanan
-            val biayaBulananError = PatternValidation.getBiayaBulananError(biayaBulanan)
             val isBiayaBulananValid = PatternValidation.isBiayaBulananValid(biayaBulanan)
-            val shakeTriggerBiayaBulananError = if (!isBiayaBulananValid) _state.value.shakeTriggerBiayaBulananError + 1 else _state.value.shakeTriggerBiayaBulananError
-
-            val biayaHarian = _state.value.biayaHarian
-            val biayaHarianError = PatternValidation.getBiayaHarianError(biayaHarian)
             val isBiayaHarianValid = PatternValidation.isBiayaHarianValid(biayaHarian)
-            val shakeTriggerBiayaHarianError = if (!isBiayaHarianValid) _state.value.shakeTriggerBiayaHarianError + 1 else _state.value.shakeTriggerBiayaHarianError
 
             if (!isNamaZonaValid || !isBiayaBulananValid || !isBiayaHarianValid){
                 _state.update {
                     it.copy(
                         isButtonLoading = false,
-                        zoneNameError = namaZonaError,
+                        zoneNameError = PatternValidation.getNamaZonaError(namaZona),
                         isZoneNameError = !isNamaZonaValid,
-                        shakeTriggerZoneNameError = shakeTriggerZoneNameError,
-                        biayaBulananError = biayaBulananError,
+                        shakeTriggerZoneNameError = if (!isNamaZonaValid) it.shakeTriggerZoneNameError + 1 else it.shakeTriggerZoneNameError,
+                        biayaBulananError = PatternValidation.getBiayaBulananError(biayaBulanan),
                         isBiayaBulananError = !isBiayaBulananValid,
-                        shakeTriggerBiayaBulananError = shakeTriggerBiayaBulananError,
-                        biayaHarianError = biayaHarianError,
+                        shakeTriggerBiayaBulananError = if (!isBiayaBulananValid) it.shakeTriggerBiayaBulananError + 1 else it.shakeTriggerBiayaBulananError,
+                        biayaHarianError = PatternValidation.getBiayaHarianError(biayaHarian),
                         isBiayaHarianError = !isBiayaHarianValid,
-                        shakeTriggerBiayaHarianError = shakeTriggerBiayaHarianError
+                        shakeTriggerBiayaHarianError = if (!isBiayaHarianValid) it.shakeTriggerBiayaHarianError + 1 else it.shakeTriggerBiayaHarianError
                     )
                 }
                 return@launch
             }
 
-            _state.update {
-                it.copy(
-                    zoneNameError = null,
-                    isZoneNameError = false,
-                    biayaBulananError = null,
-                    isBiayaBulananError = false,
-                    biayaHarianError = null,
-                    isBiayaHarianError = false
-                )
-            }
-
             tambahZonaParkiranMobilUseCase(
                 zoneName = namaZona,
-                monthlyFee = biayaBulanan.toLong(),
-                dailyCosts = biayaHarian.toLong()
+                monthlyFee = biayaBulanan.toLongOrNull() ?: 0L,
+                dailyCosts = biayaHarian.toLongOrNull() ?: 0L
             ).onSuccess {
                 _state.update { it.copy(isButtonLoading = false) }
                 _events.send(TambahZonaParkiranMobilEvents.NavigateBackSendSuccessTambahZonaParkiranMobil)

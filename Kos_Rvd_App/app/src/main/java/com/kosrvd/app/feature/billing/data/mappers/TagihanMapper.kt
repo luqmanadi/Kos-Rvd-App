@@ -37,6 +37,8 @@ fun TagihanDto.toTagihan(): Tagihan {
         verificationDate = this.verificationDate,
         sumDayPeriodeBill = this.sumDayPeriodeBill,
         prorataDetail = this.prorataDetail?.toProRataDetail(),
+        penaltyFee = this.penaltyFee,
+        paymentMethod = this.paymentMethod
     )
 }
 
@@ -89,7 +91,9 @@ fun BuatTagihan.toTagihan(idTagihan: String): Tagihan {
         datePaidOff = this.datePaidOff,
         dateCreated = this.dateCreated,
         sumDayPeriodeBill = this.sumDayPeriodeBill,
-        prorataDetail = this.prorataDetail
+        prorataDetail = this.prorataDetail,
+        penaltyFee = this.penaltyFee,
+        paymentMethod = this.paymentMethod
     )
 }
 

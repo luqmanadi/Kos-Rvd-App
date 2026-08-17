@@ -1,5 +1,8 @@
 package com.kosrvd.app.feature.rental.presentation.edit_pemakaian_parkir_mobil
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,6 +23,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -36,10 +41,6 @@ sealed interface EditPemakaianParkirMobilActions {
     data object NavigateBack : EditPemakaianParkirMobilActions
     data object SaveEditPemakaianParkirMobil : EditPemakaianParkirMobilActions
     data object EndPemakaianParkirMobil : EditPemakaianParkirMobilActions
-    data class OnNumberPlateChange(val numberPlate: String) : EditPemakaianParkirMobilActions
-    data class OnCarBrandChange(val carBrand: String) : EditPemakaianParkirMobilActions
-    data class OnCarNameChange(val carName: String) : EditPemakaianParkirMobilActions
-    data class OnNotesChange(val notes: String) : EditPemakaianParkirMobilActions
     data class OnSelectedZoneParkingChange(val selectedZoneParking: ZonaParkiran?) :
         EditPemakaianParkirMobilActions
 }
@@ -50,6 +51,13 @@ class EditPemakaianParkirMobilViewModel @Inject constructor(
     private val getDataZonaParkirAvailableForMonthlyParkingUsageUseCase: GetDataZonaParkirAvailableForMonthlyParkingUsageUseCase,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    // Input States
+    val carNameState = TextFieldState()
+    val carBrandState = TextFieldState()
+    val numberPlateState = TextFieldState()
+    val notesState = TextFieldState()
+
     private val _state = MutableStateFlow(EditPemakaianParkirMobilUiState())
     val state = _state.asStateFlow()
 
@@ -67,20 +75,61 @@ class EditPemakaianParkirMobilViewModel @Inject constructor(
 
         initialData(arguments.idPenyewaan, arguments.pemakaianParkirMobilBulanan)
         loadAllZonaParkir()
+        observeReactiveStates()
+    }
+
+    private fun observeReactiveStates() {
+        combine(
+            snapshotFlow { carNameState.text },
+            snapshotFlow { carBrandState.text },
+            snapshotFlow { numberPlateState.text },
+            snapshotFlow { notesState.text },
+            _state
+        ) { carName, carBrand, numberPlate, notes, currentState ->
+            val name = carName.toString()
+            val brand = carBrand.toString()
+            val plate = numberPlate.toString()
+            val notesText = notes.toString()
+
+            val isCarNameValid = PatternValidation.isCarNameValid(name)
+            val isCarBrandValid = PatternValidation.isCarBrandValid(brand)
+            val isNumberPlateValid = PatternValidation.isNumberPlateValid(plate)
+
+            val isMandatoryFieldsFilled = name.isNotEmpty() && brand.isNotEmpty() && plate.isNotEmpty()
+            val isNoValidationErrors = isCarNameValid && isCarBrandValid && isNumberPlateValid
+            val isDataValid = isMandatoryFieldsFilled && isNoValidationErrors
+
+            val hasChanged = if (currentState.oldSelectedZoneParking != null) {
+                // Mode Edit: Harus valid DAN ada perubahan dari data awal
+                currentState.newSelectedZoneParking != null ||
+                name != currentState.oldCarName ||
+                brand != currentState.oldCarBrand ||
+                plate != currentState.oldNumberPlate ||
+                notesText != currentState.oldNotes
+            } else {
+                // Mode Tambah: Harus valid DAN zona parkir sudah dipilih
+                currentState.newSelectedZoneParking != null
+            }
+
+            _state.update { it.copy(
+                isCarNameError = name.isNotEmpty() && !isCarNameValid,
+                carNameError = if (name.isNotEmpty() && !isCarNameValid) PatternValidation.getCarNameError(name) else null,
+                isCarBrandError = brand.isNotEmpty() && !isCarBrandValid,
+                carBrandError = if (brand.isNotEmpty() && !isCarBrandValid) PatternValidation.getCarBrandError(brand) else null,
+                isNumberPlateError = plate.isNotEmpty() && !isNumberPlateValid,
+                numberPlateError = if (plate.isNotEmpty() && !isNumberPlateValid) PatternValidation.getNumberPlateError(plate) else null,
+                isButtonSubmitEnabled = isDataValid && hasChanged && !it.isButtonSubmitLoading && !it.isButtonEndRentalLoading
+            ) }
+        }.launchIn(viewModelScope)
     }
 
     fun onActions(actions: EditPemakaianParkirMobilActions) {
         when (actions) {
             EditPemakaianParkirMobilActions.EndPemakaianParkirMobil -> endPemakaianParkirMobil()
             EditPemakaianParkirMobilActions.NavigateBack -> navigateBack()
-            is EditPemakaianParkirMobilActions.OnCarBrandChange -> onCarBrandChange(actions.carBrand)
-            is EditPemakaianParkirMobilActions.OnCarNameChange -> onCarNameChange(actions.carName)
-            is EditPemakaianParkirMobilActions.OnNotesChange -> onNotesChange(actions.notes)
-            is EditPemakaianParkirMobilActions.OnNumberPlateChange -> onNumberPlateChange(actions.numberPlate)
             is EditPemakaianParkirMobilActions.OnSelectedZoneParkingChange -> onSelectedZoneParkingChange(
                 actions.selectedZoneParking
             )
-
             EditPemakaianParkirMobilActions.SaveEditPemakaianParkirMobil -> saveEditPemakaianParkirMobil()
         }
     }
@@ -97,57 +146,8 @@ class EditPemakaianParkirMobilViewModel @Inject constructor(
         }
     }
 
-    private fun onNumberPlateChange(numberPlate: String) {
-        val isError =
-            if (numberPlate.isEmpty()) false else !PatternValidation.isNumberPlateValid(numberPlate)
-        val errorText =
-            if (numberPlate.isEmpty()) null else PatternValidation.getNumberPlateError(numberPlate)
-        _state.update {
-            it.copy(
-                numberPlate = numberPlate,
-                isNumberPlateError = isError,
-                numberPlateError = errorText
-            )
-        }
-        buttonSubmitEnabled()
-    }
-
-    private fun onNotesChange(notes: String) {
-        _state.update { it.copy(notes = notes) }
-        buttonSubmitEnabled()
-    }
-
-    private fun onCarNameChange(carName: String) {
-        val isError = if (carName.isEmpty()) false else !PatternValidation.isCarNameValid(carName)
-        val errorText = if (carName.isEmpty()) null else PatternValidation.getCarNameError(carName)
-        _state.update {
-            it.copy(
-                carName = carName,
-                isCarNameError = isError,
-                carNameError = errorText
-            )
-        }
-        buttonSubmitEnabled()
-    }
-
-    private fun onCarBrandChange(carBrand: String) {
-        val isError =
-            if (carBrand.isEmpty()) false else !PatternValidation.isCarBrandValid(carBrand)
-        val errorText =
-            if (carBrand.isEmpty()) null else PatternValidation.getCarBrandError(carBrand)
-        _state.update {
-            it.copy(
-                carBrand = carBrand,
-                isCarBrandError = isError,
-                carBrandError = errorText
-            )
-        }
-        buttonSubmitEnabled()
-    }
-
     private fun onSelectedZoneParkingChange(selectedZoneParking: ZonaParkiran?) {
         _state.update { it.copy(newSelectedZoneParking = selectedZoneParking) }
-        buttonSubmitEnabled()
     }
 
     private fun saveEditPemakaianParkirMobil() {
@@ -167,10 +167,10 @@ class EditPemakaianParkirMobilViewModel @Inject constructor(
 
             if (selectedInfoZona != null) {
                 val modelInfoParkirMobilBulanan = InfoPakaiParkirMobilBulanan(
-                    carName = currentState.carName,
-                    numberPlate = currentState.numberPlate,
-                    carBrand = currentState.carBrand,
-                    notes = currentState.notes.ifEmpty { null },
+                    carName = carNameState.text.toString(),
+                    numberPlate = numberPlateState.text.toString(),
+                    carBrand = carBrandState.text.toString(),
+                    notes = notesState.text.toString().ifEmpty { null },
                     zonaParkir = selectedInfoZona
                 )
 
@@ -225,45 +225,15 @@ class EditPemakaianParkirMobilViewModel @Inject constructor(
                 idPenyewaan = idPenyewaan,
                 oldSelectedZoneParking = pemakaianParkirMobilBulanan?.zonaParkir?.toInfoZonaParkir(),
                 oldCarName = pemakaianParkirMobilBulanan?.carName ?: "",
-                carName = pemakaianParkirMobilBulanan?.carName ?: "",
                 oldCarBrand = pemakaianParkirMobilBulanan?.carBrand ?: "",
-                carBrand = pemakaianParkirMobilBulanan?.carBrand ?: "",
                 oldNumberPlate = pemakaianParkirMobilBulanan?.numberPlate ?: "",
-                numberPlate = pemakaianParkirMobilBulanan?.numberPlate ?: "",
                 oldNotes = pemakaianParkirMobilBulanan?.notes ?: "",
-                notes = pemakaianParkirMobilBulanan?.notes ?: ""
             )
         }
-        buttonSubmitEnabled()
-    }
-
-    private fun buttonSubmitEnabled() {
-        val currentState = _state.value
         
-        val isMandatoryFieldsFilled = currentState.carName.isNotEmpty() &&
-                currentState.carBrand.isNotEmpty() &&
-                currentState.numberPlate.isNotEmpty()
-                
-        val isNoValidationErrors = !currentState.isCarNameError && 
-                !currentState.isCarBrandError && 
-                !currentState.isNumberPlateError
-
-        val isDataValid = isMandatoryFieldsFilled && isNoValidationErrors
-
-        val isEnabled = if (currentState.oldSelectedZoneParking != null) {
-            // Mode Edit: Harus valid DAN ada perubahan dari data awal
-            isDataValid && (
-                currentState.newSelectedZoneParking != null ||
-                currentState.carName != currentState.oldCarName ||
-                currentState.carBrand != currentState.oldCarBrand ||
-                currentState.numberPlate != currentState.oldNumberPlate ||
-                currentState.notes != currentState.oldNotes
-            )
-        } else {
-            // Mode Tambah: Harus valid DAN zona parkir sudah dipilih
-            isDataValid && currentState.newSelectedZoneParking != null
-        }
-
-        _state.update { it.copy(isButtonSubmitEnabled = isEnabled) }
+        carNameState.setTextAndPlaceCursorAtEnd(pemakaianParkirMobilBulanan?.carName ?: "")
+        carBrandState.setTextAndPlaceCursorAtEnd(pemakaianParkirMobilBulanan?.carBrand ?: "")
+        numberPlateState.setTextAndPlaceCursorAtEnd(pemakaianParkirMobilBulanan?.numberPlate ?: "")
+        notesState.setTextAndPlaceCursorAtEnd(pemakaianParkirMobilBulanan?.notes ?: "")
     }
 }

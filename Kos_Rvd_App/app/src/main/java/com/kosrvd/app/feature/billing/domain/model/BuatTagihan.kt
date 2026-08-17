@@ -3,6 +3,7 @@ package com.kosrvd.app.feature.billing.domain.model
 import androidx.annotation.Keep
 import com.google.firebase.Timestamp
 import com.kosrvd.app.core.domain.models.AlatElektronik
+import com.kosrvd.app.feature.billing.presentation.components.PaymentType
 
 @Keep
 data class BuatTagihan(
@@ -28,4 +29,6 @@ data class BuatTagihan(
     val verificationDate: Timestamp? = null,
     val datePaidOff: Timestamp? = null,
     val dateCreated: Timestamp,
+    val penaltyFee: Boolean,
+    val paymentMethod: PaymentType?
 )

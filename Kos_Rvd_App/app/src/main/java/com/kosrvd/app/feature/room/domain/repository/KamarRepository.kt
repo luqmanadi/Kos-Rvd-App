@@ -14,9 +14,7 @@ interface KamarRepository {
     suspend fun addKamar(buatKamar: BuatKamar): Result<Unit, DataError>
     suspend fun getKamarByNomorKamar(nomorKamar: String): Result<List<Kamar>, DataError>
     suspend fun updateNomorKamar(idKamar: String, nomorKamarBaru: String): Result<Unit, DataError>
-    suspend fun updateUkuranKamar(idKamar: String, ukuranKamarBaru: String): Result<Unit, DataError>
     suspend fun updateTarifKamar(idKamar: String, tarifKamarBaru: Harga): Result<Unit, DataError>
     suspend fun updateLayananAlatElektronikGratis(idKamar: String, layananAlatElektronikGratisBaru: List<AlatElektronik>): Result<Unit, DataError>
-    suspend fun updateFasilitasKamar(idKamar: String, fasilitasKamarBaru: List<String>): Result<Unit, DataError>
     suspend fun getAllKamarStatusKosong(): Result<List<Kamar>, DataError>
 }

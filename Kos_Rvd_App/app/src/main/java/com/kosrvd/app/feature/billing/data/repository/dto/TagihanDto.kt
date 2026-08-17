@@ -4,6 +4,7 @@ import androidx.annotation.Keep
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentId
 import com.kosrvd.app.core.data.repository.dto.AlatElektronikDto
+import com.kosrvd.app.feature.billing.presentation.components.PaymentType
 
 @Keep
 data class TagihanDto(
@@ -26,9 +27,11 @@ data class TagihanDto(
     val paymentStatus: String = "",
     val proofOfPayment: String? = null,
     val rejectionStatement: String? = null,
+    val penaltyFee: Boolean = false,
     val dateCreated: Timestamp = Timestamp.now(),
     val dueDate: Timestamp = Timestamp.now(),
     val dateUploadProof: Timestamp? = null,
     val verificationDate: Timestamp? = null,
     val datePaidOff: Timestamp? = null,
+    val paymentMethod: PaymentType? = null
 )

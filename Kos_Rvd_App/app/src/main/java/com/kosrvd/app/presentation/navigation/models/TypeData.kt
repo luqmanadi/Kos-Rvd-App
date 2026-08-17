@@ -71,10 +71,8 @@ data class TemporaryData(
 @Serializable
 data class EditTypeKamar(
     val nomorKamar: String? = null,
-    val ukuranKamar: String? = null,
     val tarifKamar: HargaSewaKamar = HargaSewaKamar(0, null),
     val layananElektronikKamar: List<AlatElektronikSerialize>? = null,
-    val fasilitasKamar: List<String>? = null,
     val statusKamar: String? = null
 )
 

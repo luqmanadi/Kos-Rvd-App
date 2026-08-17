@@ -69,6 +69,7 @@
     <string name="password_wifi_3">rvd003</string>
     <string name="info_kos">Info Kos</string>
     <string name="name_kos">Kos Rumah Vandaroe</string>
+    <string name="to_admin">Ke Admin Kos</string>
     <string name="address_kos">Jl. Pengilon II, Bringin, Kec. Ngaliyan, Kota Semarang, Jawa Tengah 50189</string>
     <string name="whatsapp_admin">Whatsapp Admin</string>
     <string name="enter_google_maps">Buka Google Map</string>
@@ -224,7 +225,9 @@
     <string name="description_payment_bill_or_verification_success">Pembayaran telah dikonfirmasi lunas. Terima kasih atas kerja samanya.</string>
     <string name="toast_delete_data_bill">DATA TAGIHAN BERHASIL DIHAPUS</string>
     <string name="title_dialog_confirmation_delete_bill">Konfirmasi Menghapus Tagihan</string>
+    <string name="title_dialog_confirmation_payment_method_cash">Konfirmasi Pembayaran Tagihan Tunai</string>
     <string name="description_dialog_confirmation_delete_bill">Apakah Anda yakin ingin menghapus tagihan ini?</string>
+    <string name="description_dialog_confirmation_payment_method_cash">Apakah Anda yakin penghuni ini membayar tagihan dengan metode pembayaran Tunai?</string>
     <string name="verification">Verifikasi</string>
     <string name="reject">Tolak</string>
     <string name="title_verification_success">Verifikasi Pembayaran Berhasil!</string>
@@ -482,18 +485,17 @@
     <string name="choose_period_bill">Pilih Periode Tagihan</string>
     <string name="add_usage_parking_card">Tambah Pemakaian Parkir Mobil</string>
     <string name="confirmation_data">Konfirmasi Data</string>
-    <string name="title_page_2_add_rental">Pilih Penghuni</string>
+    <string name="title_page_2_add_rental">Pilih Penghuni dan Tanggal Masuk Sewa</string>
     <string name="title_page_1_add_rental">Pilih Kamar</string>
     <string name="title_page_3_add_rental">Pemakaian Alat Elektronik Daya Tinggi</string>
     <string name="title_page_4_add_rental">Pemakaian Parkir Mobil Bulanan</string>
     <string name="title_page_5_add_rental">Ringkasan</string>
     <string name="subtitle_page_1_add_rental">Tentukan kamar yang akan ditempati oleh penyewa baru.</string>
-    <string name="subtitle_page_2_add_rental">Silakan pilih penghuni yang akan menempati unit ini.</string>
+    <string name="subtitle_page_2_add_rental">Silakan pilih penghuni yang akan menempati unit ini dan tanggal masuk sewa.</string>
     <string name="subtitle_page_3_add_rental">Tambahkan pemakaian alat elektronik daya tinggi yang akan dipakai oleh penghuni kamar (Optional)</string>
     <string name="subtitle_page_4_add_rental">Lengkapi data kendaraan dan zona parkir untuk pemakaian parkir mobil bulanan (Optional)</string>
     <string name="subtitle_page_5_add_rental">Silakan tinjau ulang data yang dimasukkan.</string>
     <string name="title_edit_usage_tool_electronic">Isi Alat Elektronik &amp; Harga Yang Mau Dipakai</string>
-
 
     // New Strings for RincianBiayaCard
     <string name="biaya_bulanan_reguler">Biaya bulanan reguler</string>
@@ -501,7 +503,9 @@
     <string name="promo_kamar_baru">Promo Kamar Baru</string>
     <string name="bank_transfer">Bank Transfer</string>
     <string name="transfer_bank">Transfer Bank</string>
+    <string name="cash">Tunai</string>
     <string name="total_transfer">Total Transfer</string>
+    <string name="total_payment">Total Dibayar</string>
     <string name="transfer_bank_mandiri">Transfer Bank Mandiri</string>
     <string name="upload_proof">Unggah Bukti</string>
     <string name="new_upload_proof">Unggah Bukti Baru</string>

@@ -2,6 +2,7 @@ package com.kosrvd.app.feature.billing.domain.model
 
 import com.google.firebase.Timestamp
 import com.kosrvd.app.core.domain.models.AlatElektronik
+import com.kosrvd.app.feature.billing.presentation.components.PaymentType
 
 data class Tagihan(
     val idTagihan: String,
@@ -22,9 +23,11 @@ data class Tagihan(
     val prorataDetail: ProrataDetail?,
     val paymentStatus: String,
     val proofOfPayment: String? = null,
+    val penaltyFee: Boolean,
     val rejectionStatement: String? = null,
     val dateUploadProof: Timestamp? = null,
     val verificationDate: Timestamp? = null,
     val datePaidOff: Timestamp? = null,
     val dateCreated: Timestamp,
+    val paymentMethod: PaymentType?
 )

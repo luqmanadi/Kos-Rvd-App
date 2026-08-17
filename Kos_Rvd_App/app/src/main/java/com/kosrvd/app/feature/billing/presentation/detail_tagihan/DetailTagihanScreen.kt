@@ -4,10 +4,16 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +31,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -39,9 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,37 +59,41 @@ import androidx.core.net.toUri
 import com.google.firebase.Timestamp
 import com.kosrvd.app.R
 import com.kosrvd.app.core.data.constant.Constant
+import com.kosrvd.app.core.domain.models.AlatElektronik
 import com.kosrvd.app.core.domain.utils.CustomToastHostState
 import com.kosrvd.app.core.domain.utils.Role
 import com.kosrvd.app.core.presentation.designsystem.component.appbar.TopBarCenterTitle
 import com.kosrvd.app.core.presentation.designsystem.component.button.ActionButton
 import com.kosrvd.app.core.presentation.designsystem.component.button.ActionOutlineButton
 import com.kosrvd.app.core.presentation.designsystem.component.card.ErrorCard
+import com.kosrvd.app.core.presentation.designsystem.component.dialog.GeneralDialogConfirmation
 import com.kosrvd.app.core.presentation.designsystem.component.dialog.GeneralDialogConfirmationDanger
 import com.kosrvd.app.core.presentation.designsystem.component.text.CustomToastHost
+import com.kosrvd.app.core.presentation.designsystem.organism.card.UnggahBuktiPembayaranCard
 import com.kosrvd.app.core.presentation.designsystem.theme.KosRvdAppTheme
 import com.kosrvd.app.core.presentation.utils.shimmerEffect
-import com.kosrvd.app.core.domain.models.AlatElektronik
-import com.kosrvd.app.core.presentation.designsystem.organism.card.UnggahBuktiPembayaranCard
 import com.kosrvd.app.core.presentation.utils.toDayMonthAndYear
 import com.kosrvd.app.core.presentation.utils.toFullIndonesianDateTime
 import com.kosrvd.app.feature.billing.presentation.components.BuktiPembayaranTagihanCard
+import com.kosrvd.app.feature.billing.presentation.components.CashPaymentInstructionCard
+import com.kosrvd.app.feature.billing.presentation.components.CustomPaymentTypeSelector
 import com.kosrvd.app.feature.billing.presentation.components.InfoDetailTagihanCard
 import com.kosrvd.app.feature.billing.presentation.components.MetodePembayaranCardV3
 import com.kosrvd.app.feature.billing.presentation.components.MetodePembayaranCardV4
+import com.kosrvd.app.feature.billing.presentation.components.MetodePembayaranCardV5
+import com.kosrvd.app.feature.billing.presentation.components.PaymentType
 import com.kosrvd.app.feature.billing.presentation.components.RincianBiayaCard
 import com.kosrvd.app.feature.billing.presentation.components.StatusTagihanCard
 import com.kosrvd.app.feature.billing.presentation.components.TolakTagihanBottomSheet
 import com.kosrvd.app.feature.billing.presentation.models.DetailTagihanUi
-import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun DetailTagihanScreen(
-    idTagihan: String,
     customToastHostState: CustomToastHostState,
     detailTagihanUiState: DetailTagihanUiState,
     detailTagihanActions: (DetailTagihanActions) -> Unit,
-    uploadProofOfPaymentRequester: BringIntoViewRequester
+    uploadProofOfPaymentRequester: BringIntoViewRequester,
+    alasanPenolakanState: TextFieldState
 ) {
 
     Scaffold(
@@ -120,7 +128,7 @@ fun DetailTagihanScreen(
                 ErrorCard(
                     modifier = Modifier.padding(innerPadding),
                     message = detailTagihanUiState.loadError,
-                    onRetry = { detailTagihanActions(DetailTagihanActions.TryAgain(idTagihan)) }
+                    onRetry = { detailTagihanActions(DetailTagihanActions.TryAgain) }
                 )
             }
 
@@ -131,6 +139,7 @@ fun DetailTagihanScreen(
                     detailTagihanUiState = detailTagihanUiState,
                     detailTagihanActions = detailTagihanActions,
                     detailTagihanUi = detailTagihanUiState.detailTagihanUi,
+                    alasanPenolakanState = alasanPenolakanState,
                     uploadProofOfPaymentRequester = uploadProofOfPaymentRequester
                 )
             }
@@ -145,7 +154,8 @@ private fun TagihanMainContent(
     detailTagihanUi: DetailTagihanUi,
     detailTagihanUiState: DetailTagihanUiState,
     detailTagihanActions: (DetailTagihanActions) -> Unit,
-    uploadProofOfPaymentRequester: BringIntoViewRequester
+    uploadProofOfPaymentRequester: BringIntoViewRequester,
+    alasanPenolakanState: TextFieldState
 ) {
     val state = rememberScrollState()
 
@@ -157,32 +167,25 @@ private fun TagihanMainContent(
         }
     }
 
-    val alasanPenolakanState = rememberTextFieldState(detailTagihanUiState.alasanPenolakan)
-    LaunchedEffect(alasanPenolakanState) {
-        snapshotFlow { alasanPenolakanState.text.toString() }.collectLatest {
-            detailTagihanActions(DetailTagihanActions.UpdateAlasanPenolakan(it))
-        }
-    }
-
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Column(
                 Modifier
                     .weight(1f)
                     .verticalScroll(state)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 // Status Tagihan Card
                 StatusTagihanCard(
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(top = 16.dp),
                     alasanPenolakan = detailTagihanUi.rejectionStatement,
                     statusTagihan = detailTagihanUi.paymentStatus
                 )
 
                 // Bukti Pembayaran
-                if (detailTagihanUi.proofOfPayment != null && detailTagihanUi.dateUploadProof != null) {
+                if (detailTagihanUi.proofOfPayment != null && detailTagihanUi.dateUploadProof != null && detailTagihanUi.paymentMethod == PaymentType.BANK_TRANSFER) {
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 16.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.proof_of_payment),
@@ -205,7 +208,8 @@ private fun TagihanMainContent(
 
                 // Informasi Tagihan
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(top = 16.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.bill_information),
@@ -219,7 +223,8 @@ private fun TagihanMainContent(
 
                 // Rincian Biaya
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(top = 16.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.cost_breakdown),
@@ -235,95 +240,146 @@ private fun TagihanMainContent(
                         pemakaianElektronik = detailTagihanUi.highPowerElectronicEquipmentUsageCostsMonthly,
                         totalTagihan = detailTagihanUi.billAmount,
                         sumDayPeriodeBill = detailTagihanUi.sumDayPeriodeBill,
-                        prorataDetail = detailTagihanUi.prorataDetail
+                        prorataDetail = detailTagihanUi.prorataDetail,
+                        penaltyFee = detailTagihanUi.penaltyFee
                     )
                 }
 
                 // Metode Pembayaran
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                    modifier = Modifier.padding(top = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ){
                     Text(
                         text = stringResource(R.string.payment_method),
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 16.dp)
                     )
                     if (detailTagihanUi.paymentStatus == Constant.BELUM_LUNAS) {
-                        MetodePembayaranCardV3(
-                            jumlahTransfer = detailTagihanUi.billAmount,
-                            dueDate = detailTagihanUi.dueDate
-                        )
-                    } else {
-                        MetodePembayaranCardV4(totalTransfer = detailTagihanUi.billAmount)
-                    }
-                }
-
-                // Unggah Bukti Pembayaran
-                if (detailTagihanUi.paymentStatus == Constant.BELUM_LUNAS) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        val title = if (detailTagihanUi.rejectionStatement != null) {
-                            stringResource(R.string.new_upload_proof)
-                        } else {
-                            stringResource(R.string.upload_proof)
-                        }
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        UnggahBuktiPembayaranCard(
-                            modifier = Modifier.bringIntoViewRequester(
-                                uploadProofOfPaymentRequester
-                            ),
-                            paymentStatus = detailTagihanUi.paymentStatus,
-                            uploadProofOfPayment = detailTagihanUiState.proofOfPayment,
-                            rejectionStatement = detailTagihanUi.rejectionStatement,
-                            onClickPreview = {
-                                detailTagihanActions(
-                                    DetailTagihanActions.NavigateToPreviewImage(
-                                        detailTagihanUiState.proofOfPayment
-                                    )
-                                )
+                        CustomPaymentTypeSelector(
+                            selectedType = detailTagihanUiState.selectedPaymentMethod,
+                            onTypeSelected = {
+                                detailTagihanActions(DetailTagihanActions.OnSelectedPaymentMethod(it))
                             },
-                            onClickChooseImage = {
-                                photoPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                )
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        AnimatedContent(
+                            targetState = detailTagihanUiState.selectedPaymentMethod,
+                            transitionSpec = {
+                                if (targetState > initialState) {
+                                    slideInHorizontally { it } + fadeIn() togetherWith
+                                            slideOutHorizontally { -it } + fadeOut()
+                                } else {
+                                    slideInHorizontally { -it } + fadeIn() togetherWith
+                                            slideOutHorizontally { it } + fadeOut()
+                                }
+                            },
+                            label = "Payment Method Select Animasi"
+                        ) {step ->
+                            when(step){
+                                PaymentType.BANK_TRANSFER -> {
+                                    Column (
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)
+                                    ){
+                                        MetodePembayaranCardV3(
+                                            jumlahTransfer = detailTagihanUi.billAmount,
+                                            dueDate = detailTagihanUi.dueDate,
+                                            modifier = Modifier.padding(bottom = 16.dp)
+                                        )
+                                        val title = if (detailTagihanUi.rejectionStatement != null) {
+                                            stringResource(R.string.new_upload_proof)
+                                        } else {
+                                            stringResource(R.string.upload_proof)
+                                        }
+                                        Text(
+                                            text = title,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        UnggahBuktiPembayaranCard(
+                                            modifier = Modifier.bringIntoViewRequester(
+                                                uploadProofOfPaymentRequester
+                                            ),
+                                            paymentStatus = detailTagihanUi.paymentStatus,
+                                            uploadProofOfPayment = detailTagihanUiState.proofOfPayment,
+                                            rejectionStatement = detailTagihanUi.rejectionStatement,
+                                            onClickPreview = {
+                                                detailTagihanActions(
+                                                    DetailTagihanActions.NavigateToPreviewImage(
+                                                        detailTagihanUiState.proofOfPayment
+                                                    )
+                                                )
+                                            },
+                                            onClickChooseImage = {
+                                                photoPicker.launch(
+                                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+                                PaymentType.CASH -> {
+                                    CashPaymentInstructionCard(
+                                        totalAmount = detailTagihanUi.billAmount,
+                                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)
+                                    )
+                                }
                             }
+                        }
+                    } else if (detailTagihanUi.paymentMethod != null && detailTagihanUi.paymentMethod == PaymentType.BANK_TRANSFER) {
+                        MetodePembayaranCardV4(
+                            totalTransfer = detailTagihanUi.billAmount,
+                            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)
+                        )
+                    } else if (detailTagihanUi.paymentMethod != null && detailTagihanUi.paymentMethod == PaymentType.CASH) {
+                        MetodePembayaranCardV5(
+                            totalTransfer = detailTagihanUi.billAmount,
+                            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)
                         )
                     }
                 }
             }
             if (detailTagihanUi.paymentStatus == Constant.BELUM_LUNAS) {
                 Column {
-                    val textButton = when {
-                        detailTagihanUi.rejectionStatement != null -> stringResource(R.string.re_confirmation_payment)
-                        else -> stringResource(R.string.confirmation_payment)
-                    }
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-                    )
-                    ActionButton(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        height = 45.dp,
-                        onClick = { detailTagihanActions(DetailTagihanActions.BayarOrKirimTagihan) },
-                        text = textButton,
-                        shape = RoundedCornerShape(15.dp),
-                        isLoading = detailTagihanUiState.isButtonKirimOrBayarLoading,
-                        enabled = !detailTagihanUiState.isButtonKirimOrBayarLoading,
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Send,
-                                contentDescription = textButton
-                            )
+                    val isButtonVisible = detailTagihanUiState.selectedPaymentMethod == PaymentType.BANK_TRANSFER || 
+                                          (detailTagihanUiState.selectedPaymentMethod == PaymentType.CASH && detailTagihanUiState.role == Role.ADMIN)
+                    
+                    if (isButtonVisible){
+                        val textButton = when {
+                            detailTagihanUi.rejectionStatement != null -> stringResource(R.string.re_confirmation_payment)
+                            else -> stringResource(R.string.confirmation_payment)
                         }
-                    )
-
+                        
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        )
+                        ActionButton(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            height = 45.dp,
+                            onClick = {
+                                if (detailTagihanUiState.selectedPaymentMethod == PaymentType.BANK_TRANSFER){
+                                    detailTagihanActions(DetailTagihanActions.BayarOrKirimTagihan)
+                                } else {
+                                    detailTagihanActions(DetailTagihanActions.OpenConfirmPaymentCashDialog)
+                                }
+                                      },
+                            text = textButton,
+                            shape = RoundedCornerShape(15.dp),
+                            isLoading = detailTagihanUiState.isButtonKirimOrBayarLoading,
+                            enabled = !detailTagihanUiState.isButtonKirimOrBayarLoading,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    contentDescription = textButton
+                                )
+                            }
+                        )
+                    }
                 }
             }
             if (detailTagihanUiState.role == Role.ADMIN && detailTagihanUi.paymentStatus == Constant.MENUNGGU_VERIFIKASI) {
@@ -423,6 +479,19 @@ private fun TagihanMainContent(
             isLoadingButton = detailTagihanUiState.isButtonHapusLoading
         )
     }
+    if (detailTagihanUiState.isConfirmPaymentMethodCashDialogVisible) {
+        GeneralDialogConfirmation(
+            onConfirm = {
+                detailTagihanActions(DetailTagihanActions.BayarTagihanCash)
+            },
+            onDismiss = {
+                detailTagihanActions(DetailTagihanActions.CloseConfirmPaymentCashDialog)
+            },
+            title = stringResource(R.string.title_dialog_confirmation_payment_method_cash),
+            description = stringResource(R.string.description_dialog_confirmation_payment_method_cash),
+            isLoadingButton = detailTagihanUiState.isButtonConfirmPaymentCashLoading
+        )
+    }
 }
 
 @Composable
@@ -464,7 +533,7 @@ private fun DetailTagihanScreenPreview() {
         periodEnd = Timestamp.now(),
         carParkingRentalFeeMonthly = 0,
         dateCreated = Timestamp.now().toDayMonthAndYear(),
-        datePaidOff = null,
+        datePaidOff = Timestamp.now().toDayMonthAndYear(),
         dateUploadProof = Timestamp.now().toFullIndonesianDateTime(),
         dueDate = Timestamp.now(),
         highPowerElectronicEquipmentUsageCostsMonthly = listOf(
@@ -483,7 +552,9 @@ private fun DetailTagihanScreenPreview() {
         verificationDate = null,
         diskon = null,
         sumDayPeriodeBill = 30,
-        prorataDetail = null
+        prorataDetail = null,
+        paymentMethod = null,
+        penaltyFee = false
     )
     val detailTagihanUiState = DetailTagihanUiState(
         isLoading = false,
@@ -495,20 +566,22 @@ private fun DetailTagihanScreenPreview() {
         isButtonKirimTolakLoading = false,
         isHapusDialogVisible = false,
         isTolakBottomSheetVisible = false,
-        alasanPenolakan = "",
         isAlasanPenolakanError = false,
         alasanPenolakanError = null,
         alasanPenolakanShakeTrigger = 0,
         proofOfPayment = Uri.EMPTY,
-        role = Role.ADMIN
+        role = Role.PENGHUNI,
+        isConfirmPaymentMethodCashDialogVisible = false,
+        isButtonConfirmPaymentCashLoading = false,
+        selectedPaymentMethod = PaymentType.CASH
     )
     KosRvdAppTheme {
         DetailTagihanScreen(
             detailTagihanUiState = detailTagihanUiState,
             detailTagihanActions = {},
-            idTagihan = detailTagihanUi.idTagihan,
             customToastHostState = CustomToastHostState(),
-            uploadProofOfPaymentRequester = uploadProofOfPaymentRequester
+            uploadProofOfPaymentRequester = uploadProofOfPaymentRequester,
+            alasanPenolakanState = TextFieldState()
         )
     }
 }

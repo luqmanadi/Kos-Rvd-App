@@ -1,6 +1,7 @@
 package com.kosrvd.app.core.domain.usecase
 
 import com.google.firebase.Timestamp
+import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessaging
 import com.kosrvd.app.core.data.networking.safeCall
 import com.kosrvd.app.core.domain.models.FcmToken
@@ -13,31 +14,12 @@ import com.kosrvd.app.core.domain.utils.onSuccess
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
-class AddFcmTokenUseCase @Inject constructor(
-    private val accountRepository: AccountRepository,
-    private val deviceInfoRepository: DeviceInfoProvider,
-) {
-    suspend operator fun invoke(uid: String): Result<Unit, DataError>{
+class AddFcmTokenUseCase @Inject constructor() {
+    suspend operator fun invoke(): Result<Unit, DataError>{
         return safeCall {
-            // get token fcm
-            val token = FirebaseMessaging.getInstance().token.await()
-            // mapping
-            val tokenData = FcmToken(
-                token = token,
-                deviceId = deviceInfoRepository.getDeviceId(),
-                deviceName = deviceInfoRepository.getDeviceName(),
-                platform = "android",
-                lastUpdated = Timestamp.now()
-            )
-
-            // call add token fcm
-            accountRepository.addFcmToken(uid = uid, tokenData = tokenData)
-                .onError {
-                    throw Exception(it.message)
-                }
-                .onSuccess {
-                    Result.Success(Unit)
-                }
+            // register FCM
+            FirebaseMessaging.getInstance().register().await()
+            Result.Success(Unit)
         }
     }
 }

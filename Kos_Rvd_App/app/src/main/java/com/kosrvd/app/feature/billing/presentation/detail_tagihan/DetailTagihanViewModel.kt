@@ -1,9 +1,13 @@
 package com.kosrvd.app.feature.billing.presentation.detail_tagihan
 
 import android.net.Uri
-import android.util.Log
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.kosrvd.app.core.data.source.local.SessionStorage
 import com.kosrvd.app.core.domain.usecase.CheckNetworkUseCase
 import com.kosrvd.app.core.domain.utils.Role
@@ -14,19 +18,22 @@ import com.kosrvd.app.core.presentation.utils.PatternValidation
 import com.kosrvd.app.core.presentation.utils.TypeResult
 import com.kosrvd.app.core.presentation.utils.toDayMonthShortAndYear
 import com.kosrvd.app.feature.billing.domain.repository.TagihanRepository
-import com.kosrvd.app.feature.billing.domain.usecase.BayarTagihanLangsungLunasUseCase
+import com.kosrvd.app.feature.billing.domain.usecase.BayarTagihanMethodTransferLangsungLunasUseCase
+import com.kosrvd.app.feature.billing.domain.usecase.BayarTagihanMethodTunaiLangsungLunasUseCase
 import com.kosrvd.app.feature.billing.domain.usecase.BayarTagihanUseCase
 import com.kosrvd.app.feature.billing.domain.usecase.TolakTagihanUseCase
 import com.kosrvd.app.feature.billing.domain.usecase.VerifikasiTagihanUseCase
+import com.kosrvd.app.feature.billing.presentation.components.PaymentType
 import com.kosrvd.app.feature.billing.presentation.models.toDetailTagihanUi
+import com.kosrvd.app.presentation.navigation.NavigationScreen
 import com.kosrvd.app.presentation.navigation.models.ResultTagihan
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -42,7 +49,7 @@ sealed interface DetailTagihanEvents{
 sealed interface DetailTagihanActions {
     data object NavigateBack: DetailTagihanActions
     data class UpdateProofOfPayment(val imageUri: Uri): DetailTagihanActions
-    data class TryAgain(val idTagihan: String): DetailTagihanActions
+    data object TryAgain: DetailTagihanActions
     data class NavigateToPreviewImage(val imageUri: Uri): DetailTagihanActions
     data object BayarOrKirimTagihan: DetailTagihanActions
     data object VerifikasiPembayaranTagihan: DetailTagihanActions
@@ -52,7 +59,10 @@ sealed interface DetailTagihanActions {
     data object DismissHapusDialog: DetailTagihanActions
     data object ShowTolakDialog: DetailTagihanActions
     data object DismissTolakDialog: DetailTagihanActions
-    data class UpdateAlasanPenolakan(val alasanPenolakan: String): DetailTagihanActions
+    data class OnSelectedPaymentMethod(val paymentMethod: PaymentType): DetailTagihanActions
+    data object OpenConfirmPaymentCashDialog: DetailTagihanActions
+    data object CloseConfirmPaymentCashDialog: DetailTagihanActions
+    data object BayarTagihanCash: DetailTagihanActions
 }
 
 @HiltViewModel
@@ -60,23 +70,29 @@ class DetailTagihanViewModel @Inject constructor(
     private val tagihanRepository: TagihanRepository,
     private val imageCompressor: ImageCompressor,
     private val bayarTagihanUseCase: BayarTagihanUseCase,
-    private val bayarTagihanLangsungLunasUseCase: BayarTagihanLangsungLunasUseCase,
+    private val bayarTagihanMethodTunaiLangsungLunasUseCase: BayarTagihanMethodTunaiLangsungLunasUseCase,
+    private val bayarTagihanMethodTransferLangsungLunasUseCase: BayarTagihanMethodTransferLangsungLunasUseCase,
     private val verifikasiTagihanUseCase: VerifikasiTagihanUseCase,
     private val tolakTagihanUseCase: TolakTagihanUseCase,
     private val sessionStorage: SessionStorage,
-    private val checkNetworkUseCase: CheckNetworkUseCase
+    private val checkNetworkUseCase: CheckNetworkUseCase,
+    private val savedStateHandle: SavedStateHandle
 ): ViewModel() {
 
+    val alasanPenolakanState = TextFieldState()
     private val _state = MutableStateFlow(DetailTagihanUiState())
-    val state = _state.onStart { getRole() }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = DetailTagihanUiState()
-    )
-
+    val state = _state.asStateFlow()
 
     private val _events = Channel<DetailTagihanEvents>()
     val events = _events.receiveAsFlow()
+
+    init {
+        val idTagihan = savedStateHandle.toRoute<NavigationScreen.DetailTagihan>().idTagihan
+        _state.update { it.copy(idTagihan = idTagihan) }
+        getRole()
+        loadDetailTagihan()
+        observeAlasanPenolakanValidation()
+    }
 
     fun onActions(actions: DetailTagihanActions){
         when(actions){
@@ -107,52 +123,52 @@ class DetailTagihanViewModel @Inject constructor(
             DetailTagihanActions.VerifikasiPembayaranTagihan -> {
                 verifikasiPembayaranTagihan()
             }
-            is DetailTagihanActions.UpdateAlasanPenolakan -> {
-                updateAlasanPenolakan(actions.alasanPenolakan)
-            }
             is DetailTagihanActions.NavigateToPreviewImage -> {
                 navigateToPreviewImage(actions.imageUri)
             }
             is DetailTagihanActions.TryAgain -> {
-                loadDetailTagihan(actions.idTagihan)
+                loadDetailTagihan()
             }
             is DetailTagihanActions.UpdateProofOfPayment -> {
                 updateProofOfPayment(actions.imageUri)
             }
+
+            is DetailTagihanActions.OnSelectedPaymentMethod -> {
+                updateOnSelectedPaymentMethod(actions.paymentMethod)
+            }
+
+            DetailTagihanActions.CloseConfirmPaymentCashDialog -> {
+                _state.update { it.copy(isConfirmPaymentMethodCashDialogVisible = false) }
+            }
+            DetailTagihanActions.OpenConfirmPaymentCashDialog -> {
+                _state.update { it.copy(isConfirmPaymentMethodCashDialogVisible = true) }
+            }
+
+            DetailTagihanActions.BayarTagihanCash -> bayarTagihanCash()
         }
     }
 
-    private fun updateAlasanPenolakan(alasanPenolakan: String) {
-        if (alasanPenolakan.isEmpty()) {
-            _state.update {
-                it.copy(
-                    alasanPenolakan = alasanPenolakan,
-                    alasanPenolakanError = null,
-                    isAlasanPenolakanError = false
-                )
-            }
-            return
-        }
+    private fun updateOnSelectedPaymentMethod(paymentMethod: PaymentType) {
+        _state.update { it.copy(selectedPaymentMethod = paymentMethod) }
+    }
 
-        val alasanPenolakanError = PatternValidation.getAlasanPenolakanError(alasanPenolakan)
-        val isAlasanPenolakanValid = PatternValidation.isAlasanPenolakanValid(alasanPenolakan)
-        _state.update {
-            it.copy(
-                alasanPenolakan = alasanPenolakan,
-                alasanPenolakanError = alasanPenolakanError,
-                isAlasanPenolakanError = !isAlasanPenolakanValid
-            )
-        }
+    private fun observeAlasanPenolakanValidation() {
+        snapshotFlow { alasanPenolakanState.text.toString() }
+            .onEach { alasanText ->
+                val isError = alasanText.isNotEmpty() && !PatternValidation.isAlasanPenolakanValid(alasanText)
+                _state.update {
+                    it.copy(
+                        alasanPenolakanError = if (isError) PatternValidation.getAlasanPenolakanError(alasanText) else null,
+                        isAlasanPenolakanError = isError
+                    )
+                }
+            }.launchIn(viewModelScope)
     }
 
     private fun getRole(){
         viewModelScope.launch {
             val role = sessionStorage.getAuthInfo().role
-            _state.update {
-                it.copy(
-                    role = role
-                )
-            }
+            _state.update { it.copy(role = role) }
         }
     }
 
@@ -190,27 +206,19 @@ class DetailTagihanViewModel @Inject constructor(
         viewModelScope.launch {
             _state.update { it.copy(isButtonKirimTolakLoading = true) }
 
-            val alasanPenolakan = _state.value.alasanPenolakan
-            val alasanPenolakanError = PatternValidation.getAlasanPenolakanError(alasanPenolakan)
+            val alasanPenolakan = alasanPenolakanState.text.toString()
             val isAlasanPenolakanValid = PatternValidation.isAlasanPenolakanValid(alasanPenolakan)
 
             if (!isAlasanPenolakanValid){
                 _state.update {
                     it.copy(
                         isButtonKirimTolakLoading = false,
-                        alasanPenolakanError = alasanPenolakanError,
+                        alasanPenolakanError = PatternValidation.getAlasanPenolakanError(alasanPenolakan),
                         isAlasanPenolakanError = true,
                         alasanPenolakanShakeTrigger = it.alasanPenolakanShakeTrigger + 1
                     )
                 }
                 return@launch
-            }
-
-            _state.update {
-                it.copy(
-                    alasanPenolakanError = null,
-                    isAlasanPenolakanError = false
-                )
             }
 
             val idTagihan = _state.value.detailTagihanUi?.idTagihan ?: ""
@@ -231,18 +239,16 @@ class DetailTagihanViewModel @Inject constructor(
                     it.copy(
                         isTolakBottomSheetVisible = false,
                         isButtonKirimTolakLoading = false,
-                        loadError = null,
-                        alasanPenolakan = ""
+                        loadError = null
                     )
                 }
-
+                alasanPenolakanState.clearText()
                 navigateToResultScreen(TypeResult.MENOLAK_PEMBAYARAN_TAGIHAN, resultTagihan)
             }.onError { resultTagihan ->
                 _state.update {
                     it.copy(
                         isButtonKirimTolakLoading = false,
                         loadError = null,
-                        alasanPenolakan = "",
                         isTolakBottomSheetVisible = false
                     )
                 }
@@ -292,15 +298,12 @@ class DetailTagihanViewModel @Inject constructor(
     }
 
     private fun updateProofOfPayment(imageUri: Uri) {
-        _state.update {
-            it.copy(
-                proofOfPayment = imageUri
-            )
-        }
+        _state.update { it.copy(proofOfPayment = imageUri) }
     }
 
-    fun loadDetailTagihan(idTagihan: String) {
+    fun loadDetailTagihan() {
         viewModelScope.launch {
+            val idTagihan = _state.value.idTagihan
             if (_state.value.detailTagihanUi != null && _state.value.detailTagihanUi?.idTagihan == idTagihan) {
                 return@launch
             }
@@ -333,16 +336,11 @@ class DetailTagihanViewModel @Inject constructor(
     }
 
     private fun navigateToPreviewImage(imageUri: Uri) {
-        viewModelScope.launch {
-            Log.d("Bukti Foto", "$imageUri")
-            _events.send(DetailTagihanEvents.NavigateToPreviewImage(imageUri))
-        }
+        viewModelScope.launch { _events.send(DetailTagihanEvents.NavigateToPreviewImage(imageUri)) }
     }
 
     private fun navigateBack() {
-        viewModelScope.launch {
-            _events.send(DetailTagihanEvents.NavigateBack)
-        }
+        viewModelScope.launch { _events.send(DetailTagihanEvents.NavigateBack) }
     }
 
     private fun bayarOrKirimTagihan() {
@@ -405,7 +403,7 @@ class DetailTagihanViewModel @Inject constructor(
                     _events.send(DetailTagihanEvents.ShowSnackBarError(resultTagihan.message))
                 }
             } else{
-                bayarTagihanLangsungLunasUseCase(
+                bayarTagihanMethodTransferLangsungLunasUseCase(
                     idTagihan = idTagihan,
                     compressedResult = compressedResult,
                     periodStart = periodStart,
@@ -434,9 +432,65 @@ class DetailTagihanViewModel @Inject constructor(
         }
     }
 
-    private fun navigateToResultScreen(typeResult: TypeResult, resultTagihan: ResultTagihan) {
+    private fun bayarTagihanCash(){
         viewModelScope.launch {
-            _events.trySend(DetailTagihanEvents.NavigateToResult(typeResult, resultTagihan))
+            _state.update {
+                it.copy(
+                    isButtonConfirmPaymentCashLoading = true,
+                    loadError = null
+                )
+            }
+
+            val selectedPaymentMethod = _state.value.selectedPaymentMethod
+            val idTagihan = _state.value.detailTagihanUi?.idTagihan ?: ""
+            val periodStart = _state.value.detailTagihanUi?.periodStart?.toDayMonthShortAndYear() ?: ""
+            val periodEnd = _state.value.detailTagihanUi?.periodEnd?.toDayMonthShortAndYear() ?: ""
+            val jumlahDibayar = _state.value.detailTagihanUi?.billAmount ?: 0
+            val nomorKamar = _state.value.detailTagihanUi?.numberRoom ?: ""
+            val buktiPembayaranSebelumnya = _state.value.detailTagihanUi?.proofOfPayment
+
+            if (selectedPaymentMethod != PaymentType.CASH){
+                _events.send(DetailTagihanEvents.ShowSnackBarError("Metode Pembayaran Bukan Tunai"))
+                _state.update {
+                    it.copy(
+                        isButtonConfirmPaymentCashLoading = false,
+                        loadError = null,
+                        isConfirmPaymentMethodCashDialogVisible = false
+                    )
+                }
+                return@launch
+            }
+
+            bayarTagihanMethodTunaiLangsungLunasUseCase(
+                idTagihan = idTagihan,
+                periodStart = periodStart,
+                periodEnd = periodEnd,
+                jumlahDibayar = jumlahDibayar,
+                nomorKamar = nomorKamar,
+                buktiPembayaranSebelumnya = buktiPembayaranSebelumnya
+            ).onSuccess { resultTagihan ->
+                _state.update {
+                    it.copy(
+                        isButtonConfirmPaymentCashLoading = false,
+                        loadError = null,
+                        isConfirmPaymentMethodCashDialogVisible = false
+                    )
+                }
+                navigateToResultScreen(TypeResult.BAYAR_TAGIHAN_LANGSUNG_LUNAS, resultTagihan)
+            }.onError { resultTagihan ->
+                _state.update {
+                    it.copy(
+                        isButtonConfirmPaymentCashLoading = false,
+                        loadError = null,
+                        isConfirmPaymentMethodCashDialogVisible = false
+                    )
+                }
+                _events.send(DetailTagihanEvents.ShowSnackBarError(resultTagihan.message))
+            }
         }
+    }
+
+    private fun navigateToResultScreen(typeResult: TypeResult, resultTagihan: ResultTagihan) {
+        viewModelScope.launch { _events.trySend(DetailTagihanEvents.NavigateToResult(typeResult, resultTagihan)) }
     }
 }

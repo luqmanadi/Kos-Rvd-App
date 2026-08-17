@@ -11,8 +11,6 @@ data class KamarDto(
     val idKamar: String = "",
     val numberRoom: String = "",
     val price: HargaDto = HargaDto(0, null),
-    val facility: List<String> = emptyList(),
-    val size: String = "",
     val freeService: List<AlatElektronikDto> = emptyList(),
     val status: String = ""
 )

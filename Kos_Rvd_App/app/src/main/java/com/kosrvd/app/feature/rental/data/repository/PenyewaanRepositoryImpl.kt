@@ -1,6 +1,6 @@
 package com.kosrvd.app.feature.rental.data.repository
 
-import com.google.firebase.firestore.FieldValue
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.toObject
@@ -86,10 +86,10 @@ class PenyewaanRepositoryImpl @Inject constructor(
         }.map { it.listResident.size }
     }
 
-    override suspend fun endPenyewaan(idPenyewaan: String): Result<Unit, DataError> {
-        val dataUpdate = hashMapOf(
+    override suspend fun endPenyewaan(idPenyewaan: String, endRentalDate: Timestamp): Result<Unit, DataError> {
+        val dataUpdate: Map<String, Any> = mapOf(
             Constant.RENTAL_STATUS_FIELD to Constant.NON_ACTIVE,
-            Constant.RENTAL_COMPLETION_DATE_FIELD to FieldValue.serverTimestamp()
+            Constant.RENTAL_COMPLETION_DATE_FIELD to endRentalDate
         )
         return safeCall {
             db.collection(Constant.PENYEWAAN_COLLECTION)

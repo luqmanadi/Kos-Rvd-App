@@ -33,9 +33,7 @@ sealed interface DetailKamarActions {
     data class TryAgain(val idKamar: String): DetailKamarActions
     data object DeleteKamar: DetailKamarActions
     data object NavigateToEditNomorKamar: DetailKamarActions
-    data object NavigateToEditFasilitasKamar: DetailKamarActions
     data object NavigateToEditTarifAndCapacityKamar: DetailKamarActions
-    data object NavigateToEditUkuranKamar: DetailKamarActions
     data object NavigateToEditLayananKamarGratis: DetailKamarActions
 }
 
@@ -55,31 +53,11 @@ class DetailKamarViewModel @Inject constructor(
             DetailKamarActions.DeleteKamar -> deleteKamar()
             DetailKamarActions.DismissDeleteDialog -> dismissDeleteDialog()
             DetailKamarActions.NavigateBack -> navigateBack()
-            DetailKamarActions.NavigateToEditFasilitasKamar -> navigateToEditFasilitasKamar()
             DetailKamarActions.NavigateToEditLayananKamarGratis -> navigateToEditLayananKamarGratis()
             DetailKamarActions.NavigateToEditNomorKamar -> navigateToEditNomorKamar()
             DetailKamarActions.NavigateToEditTarifAndCapacityKamar -> navigateToEditTarifAndCapacityKamar()
-            DetailKamarActions.NavigateToEditUkuranKamar -> navigateToEditUkuranKamar()
             DetailKamarActions.ShowDeleteDialog -> showDeleteDialog()
             is DetailKamarActions.TryAgain -> loadKamarById(actions.idKamar)
-        }
-    }
-
-    private fun navigateToEditUkuranKamar() {
-        viewModelScope.launch {
-            val idKamar = _state.value.kamarUi?.idKamar ?: ""
-            val ukuranKamar = _state.value.kamarUi?.size
-            val nomorKamar = _state.value.kamarUi?.numberRoom
-            _events.send(
-                DetailKamarEvents.NavigateToEditKamar(
-                    idKamar = idKamar,
-                    typeEditKamar = TypeEditKamar.EDIT_UKURAN_KAMAR,
-                    editTypeKamar = EditTypeKamar(
-                        ukuranKamar = ukuranKamar,
-                        nomorKamar = nomorKamar
-                    )
-                )
-            )
         }
     }
 
@@ -139,24 +117,6 @@ class DetailKamarViewModel @Inject constructor(
                                 origin = it.origin
                             )
                         },
-                        nomorKamar = nomorKamar
-                    )
-                )
-            )
-        }
-    }
-
-    private fun navigateToEditFasilitasKamar() {
-        viewModelScope.launch {
-            val idKamar = _state.value.kamarUi?.idKamar ?: ""
-            val fasilitasKamar = _state.value.kamarUi?.facility
-            val nomorKamar = _state.value.kamarUi?.numberRoom
-            _events.send(
-                DetailKamarEvents.NavigateToEditKamar(
-                    idKamar = idKamar,
-                    typeEditKamar = TypeEditKamar.EDIT_FASILITAS_KAMAR,
-                    editTypeKamar = EditTypeKamar(
-                        fasilitasKamar = fasilitasKamar,
                         nomorKamar = nomorKamar
                     )
                 )

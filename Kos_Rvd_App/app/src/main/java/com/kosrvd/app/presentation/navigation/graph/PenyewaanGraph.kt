@@ -145,13 +145,13 @@ fun NavGraphBuilder.penyewaanGraph(
                     message = "BERHASIL UPDATE PEMAKAIAN ALAT ELEKTRONIK"
                 )
             ){
-                if (
+                colorShowBanner = if (
                     customToastHostState.currentMessage == "BERHASIL UPDATE PEMAKAIAN PARKIR MOBIL BULANAN" ||
                     customToastHostState.currentMessage == "BERHASIL UPDATE PEMAKAIAN ALAT ELEKTRONIK"
-                    ){
-                    colorShowBanner = Color(0xFF006877)
+                ){
+                    Color(0xFF006877)
                 } else {
-                    colorShowBanner = Color(0xFFBA1A1A)
+                    Color(0xFFBA1A1A)
                 }
             }
 
@@ -196,7 +196,13 @@ fun NavGraphBuilder.penyewaanGraph(
             BuatPenyewaanScreen(
                 buatPenyewaanUiState = buatPenyewaanUiState,
                 buatPenyewaanActions = buatPenyewaanViewModel::onActions,
-                customToastHostState = customToastHostState
+                customToastHostState = customToastHostState,
+                namaAlatElektronikState = buatPenyewaanViewModel.namaAlatElektronikState,
+                hargaPemakaianAlatState = buatPenyewaanViewModel.hargaPemakaianAlatState,
+                carNameState = buatPenyewaanViewModel.carNameState,
+                carBrandState = buatPenyewaanViewModel.carBrandState,
+                numberPlateState = buatPenyewaanViewModel.numberPlateState,
+                notesState = buatPenyewaanViewModel.notesState
             )
         }
         composable<NavigationScreen.EditPemakaianAlatEleketronikScreen>(
@@ -226,7 +232,9 @@ fun NavGraphBuilder.penyewaanGraph(
             EditPemakaianElektronikScreen(
                 editPemakaianElektronikUiState = editPemakaianAlatEleketronikUiState,
                 editPemakaianElektronikActions = editPemakaianAlatEleketronikViewModel::onActions,
-                customToastHostState = customToastHostState
+                customToastHostState = customToastHostState,
+                namaAlatElektronikState = editPemakaianAlatEleketronikViewModel.namaAlatElektronikState,
+                hargaPemakaianAlatState = editPemakaianAlatEleketronikViewModel.hargaPemakaianAlatState,
             )
         }
         composable<NavigationScreen.EditPemakaianParkirMobilBulananScreen>(
@@ -258,7 +266,11 @@ fun NavGraphBuilder.penyewaanGraph(
             EditPemakaianParkirMobilScreen(
                 editPemakaianParkirMobilUiState = editPemakaianParkirMobilBulananUiState,
                 editPemakaianParkirMobilActions = editPemakaianParkirMobilBulananViewModel::onActions,
-                customToastHostState = customToastHostState
+                customToastHostState = customToastHostState,
+                carNameState = editPemakaianParkirMobilBulananViewModel.carNameState,
+                carBrandState = editPemakaianParkirMobilBulananViewModel.carBrandState,
+                numberPlateState = editPemakaianParkirMobilBulananViewModel.numberPlateState,
+                notesState = editPemakaianParkirMobilBulananViewModel.notesState
             )
         }
     }

@@ -2,13 +2,14 @@ package com.kosrvd.app.core.presentation.utils
 
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
-import androidx.compose.ui.text.TextRange
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 
 object RupiahFormatter {
-    private val symbols = DecimalFormatSymbols(INDONESIAN_LOCALE)
-    private val formatter = DecimalFormat("Rp #,###", symbols)
+    private val symbols = DecimalFormatSymbols(INDONESIAN_LOCALE).apply {
+        groupingSeparator = '.'
+    }
+    private val formatter = DecimalFormat("#,###", symbols)
 
     // Fungsi 1: Ubah angka murni (String/Long) jadi format Rupiah
     fun format(input: String): String {
@@ -26,17 +27,14 @@ object RupiahFormatter {
 
 object RupiahInputTransformation : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
-        val rawText = RupiahFormatter.parseToRaw(this.asCharSequence().toString())
+        val rawText = RupiahFormatter.parseToRaw(asCharSequence().toString())
 
         if (rawText.isEmpty()) {
-            this.replace(0, this.length, "")
+            replace(0, length, "")
             return
         }
 
         val formattedText = RupiahFormatter.format(rawText)
-        this.replace(0, this.length, formattedText)
-
-        // Letakkan kursor di akhir
-        this.selection = TextRange(formattedText.length)
+        replace(0, length, formattedText)
     }
 }

@@ -1,12 +1,15 @@
 package com.kosrvd.app.feature.billing.presentation.models
 
+import androidx.compose.runtime.Immutable
 import com.google.firebase.Timestamp
 import com.kosrvd.app.core.domain.models.AlatElektronik
 import com.kosrvd.app.core.presentation.utils.toDayMonthAndYear
 import com.kosrvd.app.feature.billing.domain.model.Diskon
 import com.kosrvd.app.feature.billing.domain.model.ProrataDetail
 import com.kosrvd.app.feature.billing.domain.model.Tagihan
+import com.kosrvd.app.feature.billing.presentation.components.PaymentType
 
+@Immutable
 data class DetailTagihanUi(
     val maintenanceFee: Boolean,
     val billAmount: Long,
@@ -30,7 +33,9 @@ data class DetailTagihanUi(
     val residentAccountIdList: List<String>,
     val residentNameList: List<String>,
     val roomRentalFee: Long,
-    val verificationDate: String? = null
+    val verificationDate: String? = null,
+    val paymentMethod: PaymentType?,
+    val penaltyFee: Boolean
 )
 
 fun Tagihan.toDetailTagihanUi(): DetailTagihanUi{
@@ -57,6 +62,8 @@ fun Tagihan.toDetailTagihanUi(): DetailTagihanUi{
         verificationDate = this.verificationDate?.toDayMonthAndYear(),
         diskon = this.diskon,
         sumDayPeriodeBill = this.sumDayPeriodeBill,
-        prorataDetail = this.prorataDetail
+        prorataDetail = this.prorataDetail,
+        paymentMethod = this.paymentMethod,
+        penaltyFee = this.penaltyFee
     )
 }
