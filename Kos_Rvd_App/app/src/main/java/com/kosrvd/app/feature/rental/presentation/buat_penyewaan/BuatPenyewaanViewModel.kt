@@ -400,7 +400,7 @@ class BuatPenyewaanViewModel @Inject constructor(
                     notes = currentState.notes.ifEmpty { null },
                     zonaParkir = InfoZonaParkir(
                         idZonaParkir = zone.idZonaParkir,
-                        zoneName = zone.zoneName,
+                        zoneName = zone.idZonaParkir,
                         monthlyFee = zone.monthlyFee
                     )
                 )

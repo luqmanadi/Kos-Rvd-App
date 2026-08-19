@@ -679,7 +679,7 @@ private fun StepFourAddParkingCarUsage(
                 action = CardAction.None,
                 content = {
                     val textBody = if (buatPenyewaanUiState.selectedZoneParking != null){
-                        val nameZone = ZonaParkirFormatter.format(buatPenyewaanUiState.selectedZoneParking.zoneName)
+                        val nameZone = ZonaParkirFormatter.format(buatPenyewaanUiState.selectedZoneParking.idZonaParkir)
                         val priceZone = buatPenyewaanUiState.selectedZoneParking.monthlyFee.toRupiahFormat()
                         "$nameZone - $priceZone"
                     } else {
@@ -701,7 +701,7 @@ private fun StepFourAddParkingCarUsage(
                                  },
                 itemToString = { data ->
                     if (data!= null){
-                        ZonaParkirFormatter.format(data.zoneName)
+                        ZonaParkirFormatter.format(data.idZonaParkir)
                     } else {
                         "Belum Memilih Zona Parkir (Kosong)"
                     }
@@ -869,7 +869,7 @@ private fun StepFiveSummary(
         }
         if (buatPenyewaanUiState.selectedZoneParking != null){
             PemakaianParkirMobilCard(
-                zoneName = buatPenyewaanUiState.selectedZoneParking.zoneName,
+                zoneName = buatPenyewaanUiState.selectedZoneParking.idZonaParkir,
                 carBrand = buatPenyewaanUiState.carBrand,
                 carName = buatPenyewaanUiState.carName,
                 numberPlate = buatPenyewaanUiState.numberPlate,

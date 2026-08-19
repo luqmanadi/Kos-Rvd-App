@@ -223,6 +223,11 @@ sealed interface NavigationScreen {
     data object ListZonaParkirScreen : NavigationScreen {
         override val route: String = "list_zona_parkir"
     }
+
+    @Serializable
+    data object KelolaZonaParkirMobilScreen : NavigationScreen {
+        override val route: String = "kelola_zona_parkir_mobil"
+    }
     @Serializable
     data class DetailZonaParkirScreen(val idZonaParkir: String) : NavigationScreen {
         override val route: String = "detail_zona_parkir"

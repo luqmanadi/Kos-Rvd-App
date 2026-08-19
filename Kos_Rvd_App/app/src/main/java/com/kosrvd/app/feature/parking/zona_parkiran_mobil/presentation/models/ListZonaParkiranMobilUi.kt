@@ -11,7 +11,7 @@ data class ListZonaParkiranMobilUi(
 fun ZonaParkiran.toListZonaParkiranMobilUi() : ListZonaParkiranMobilUi {
     return ListZonaParkiranMobilUi(
         idZonaParkir = this.idZonaParkir,
-        zoneName = this.zoneName,
-        status = this.status
+        zoneName = "",
+        status = ""
     )
 }

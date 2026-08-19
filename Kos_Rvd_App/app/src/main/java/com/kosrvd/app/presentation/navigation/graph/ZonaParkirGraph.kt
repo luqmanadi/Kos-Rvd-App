@@ -28,6 +28,9 @@ import com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.detail_zo
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.edit_zona_parkiran_mobil.EditZonaParkiranMobilEvents
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.edit_zona_parkiran_mobil.EditZonaParkiranMobilScreen
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.edit_zona_parkiran_mobil.EditZonaParkiranMobilViewModel
+import com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.kelola_parkir_mobil_kos.KelolaParkirEvents
+import com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.kelola_parkir_mobil_kos.KelolaParkirScreen
+import com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.kelola_parkir_mobil_kos.KelolaParkirViewModel
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.list_zona_parkiran_mobil.ListZonaParkiranMobilEvents
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.list_zona_parkiran_mobil.ListZonaParkiranMobilScreen
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.list_zona_parkiran_mobil.ListZonaParkiranMobilViewModel
@@ -40,8 +43,42 @@ fun NavGraphBuilder.zonaParkirGraph(
     navController: NavHostController
 ){
     navigation<NavigationGraph.ZonaParkirGraph>(
-        startDestination = NavigationScreen.ListZonaParkirScreen
+        startDestination = NavigationScreen.KelolaZonaParkirMobilScreen
     ){
+
+        composable<NavigationScreen.KelolaZonaParkirMobilScreen> {
+            val kelolaZonaParkirMobilViewModel = hiltViewModel<KelolaParkirViewModel>()
+            val kelolaZonaParkirMobilUiState by kelolaZonaParkirMobilViewModel.state.collectAsStateWithLifecycle()
+            val customToastHostState = rememberCustomToastHostState()
+            val scope = rememberCoroutineScope()
+            var colorShowBanner by remember { mutableStateOf(Color.Unspecified) }
+
+            ObserveAsEvents(kelolaZonaParkirMobilViewModel.events) { events ->
+                when(events){
+                    KelolaParkirEvents.NavigateBack -> navController.navigateUp()
+                    is KelolaParkirEvents.ShowSnackBar -> {
+                        scope.launch {
+                            colorShowBanner = if (events.isRedColor) Color(0xFFBA1A1A) else Color(0xFF006877)
+                            customToastHostState.showToast(events.message)
+                        }
+                    }
+                    is KelolaParkirEvents.NavigateToPreviewImageScreen -> {
+                        val safeUrl = Uri.encode(events.imageUrl)
+                        navController.navigate(NavigationScreen.PreviewImageScreen(safeUrl))
+                    }
+                }
+            }
+
+            KelolaParkirScreen(
+                monthlyFeeState = kelolaZonaParkirMobilViewModel.biayaBulananState,
+                dailyCostsState = kelolaZonaParkirMobilViewModel.biayaHarianState,
+                kelolaParkirUiState = kelolaZonaParkirMobilUiState,
+                kelolaParkirActions = kelolaZonaParkirMobilViewModel::onActions,
+                customToastHostState = customToastHostState,
+                colorToast = colorShowBanner
+            )
+        }
+
         composable<NavigationScreen.ListZonaParkirScreen> {
             val listZonaParkiranMobilViewModel = hiltViewModel<ListZonaParkiranMobilViewModel>()
             val listZonaParkiranMobilUiState by listZonaParkiranMobilViewModel.state.collectAsStateWithLifecycle()

@@ -130,7 +130,7 @@ fun DetailZonaParkiranMobilScreen(
             )
         }
 
-        if (detailZonaParkiranMobilUiState.detailZonaParkiranMobilUi?.status == Constant.KOSONG){
+        if (detailZonaParkiranMobilUiState.detailZonaParkiranMobilUi?.idZonaParkir == Constant.KOSONG){
             if (detailZonaParkiranMobilUiState.showDialogDeleteZonaParkir){
                 GeneralDialogConfirmationDanger(
                     onConfirm = {
@@ -246,7 +246,7 @@ fun DetailZonaParkiranMobilContent(
             ),
             content = {
                 Text(
-                    text = ZonaParkirFormatter.format(zonaParkiran.zoneName),
+                    text = ZonaParkirFormatter.format("A"),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -297,7 +297,7 @@ fun DetailZonaParkiranMobilContent(
             action = CardAction.None,
             content = {
                 Text(
-                    text = zonaParkiran.status,
+                    text = zonaParkiran.idZonaParkir,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface

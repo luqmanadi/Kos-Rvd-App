@@ -7,6 +7,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
@@ -16,10 +19,14 @@ fun TopBarLeftTitle(
     modifier: Modifier = Modifier,
     title: String = "",
     onBackClick: () -> Unit = {},
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+    colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
     actionsRow:  @Composable (() -> Unit) = {}
 ) {
     TopAppBar(
         modifier = modifier,
+        scrollBehavior = scrollBehavior,
+        colors = colors,
         title = {
             Text(text = title)
         },

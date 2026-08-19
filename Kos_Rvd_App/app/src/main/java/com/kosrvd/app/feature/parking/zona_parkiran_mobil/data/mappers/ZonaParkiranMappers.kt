@@ -6,10 +6,12 @@ import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.model.ZonaParki
 fun ZonaParkiranDto.toZonaParkiran(): ZonaParkiran {
     return ZonaParkiran(
         idZonaParkir = this.idZonaParkir,
-        zoneName = this.zoneName,
         monthlyFee = this.monthlyFee,
         dailyCosts = this.dailyCosts,
-        status = this.status
+        capacity = this.capacity,
+        slotDipakaiParkirBulanan = this.slotDipakaiParkirBulanan,
+        slotDipakaiParkirHarian = this.slotDipakaiParkirHarian,
+        slotDipakaiOlehTamuHomestay = this.slotDipakaiOlehTamuHomestay,
     )
 }
 

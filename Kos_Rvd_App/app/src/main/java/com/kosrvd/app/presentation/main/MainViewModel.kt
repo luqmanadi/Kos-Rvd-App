@@ -20,6 +20,8 @@ sealed interface DeepLinkDestination {
     data class DetailTagihan(val idTagihan: String) : DeepLinkDestination
     data class DetailKeluhan(val idKeluhan: String) : DeepLinkDestination
     data object Pengumuman : DeepLinkDestination
+    data class DetailParkirHarianMobil(val idParkirHarianMobil: String) : DeepLinkDestination
+    data class DetailPenyewaan(val idPenyewaan: String) : DeepLinkDestination
 }
 
 @HiltViewModel
@@ -93,6 +95,8 @@ class MainViewModel @Inject constructor(
                 Constant.TYPE_NOTIFICATION_TAGIHAN -> refId?.let { DeepLinkDestination.DetailTagihan(it) }
                 Constant.TYPE_NOTIFICATION_LAPORAN_KELUHAN -> refId?.let { DeepLinkDestination.DetailKeluhan(it) } // Sesuaikan string dgn backend
                 Constant.TYPE_NOTIFICATION_PENGUMUMAN -> DeepLinkDestination.Pengumuman
+                Constant.TYPE_NOTIFICATION_PARKIR_HARIAN -> refId?.let { DeepLinkDestination.DetailParkirHarianMobil(it) }
+                Constant.TYPE_NOTIFICATION_PARKIR_BULANAN -> refId?.let { DeepLinkDestination.DetailPenyewaan(it) }
                 else -> null
             }
             if (destination != null) {

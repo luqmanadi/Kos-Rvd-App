@@ -94,6 +94,18 @@ fun MainScreen(
                 DeepLinkDestination.Pengumuman -> {
                     rootNavController.navigate(NavigationGraph.PengumumanGraph)
                 }
+                is DeepLinkDestination.DetailParkirHarianMobil -> {
+                    mainNavController.navigate(NavigationScreen.DashboardScreen) {
+                        popUpTo(mainNavController.graph.findStartDestination().id) { saveState = true }
+                    }
+                    rootNavController.navigate(NavigationScreen.DetailParkirHarianMobilScreen(destination.idParkirHarianMobil))
+                }
+                is DeepLinkDestination.DetailPenyewaan -> {
+                    mainNavController.navigate(NavigationScreen.DashboardScreen) {
+                        popUpTo(mainNavController.graph.findStartDestination().id) { saveState = true }
+                    }
+                    rootNavController.navigate(NavigationScreen.DetailPenyewaanScreen(destination.idPenyewaan))
+                }
             }
             mainViewModel.onDeepLinkConsumed()
         }

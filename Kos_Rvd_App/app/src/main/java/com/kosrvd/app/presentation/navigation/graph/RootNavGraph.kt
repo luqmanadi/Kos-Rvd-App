@@ -77,6 +77,7 @@ import com.kosrvd.app.presentation.app_shell.MainScreen
 import com.kosrvd.app.presentation.main.MainViewModel
 import com.kosrvd.app.presentation.navigation.NavigationGraph
 import com.kosrvd.app.presentation.navigation.NavigationScreen
+import com.kosrvd.app.presentation.navigation.NavigationScreen.*
 import com.kosrvd.app.presentation.navigation.models.CustomNavTypes
 import com.kosrvd.app.presentation.navigation.models.ResultCreatePenyewaan
 import com.kosrvd.app.presentation.navigation.models.ResultLaporanKeluhan
@@ -288,7 +289,7 @@ fun RootNavGraph(
                     is NotificationEvents.NavigateToDetailNotification -> {
                         when (events.typeNotification) {
                             TypeNotification.TAGIHAN -> {
-                                navController.navigate(NavigationScreen.DetailTagihan(events.idDetailReferensi))
+                                navController.navigate(DetailTagihan(events.idDetailReferensi))
                             }
 
                             TypeNotification.PENGUMUMAN -> {
@@ -297,6 +298,13 @@ fun RootNavGraph(
 
                             TypeNotification.LAPORAN_KELUHAN -> {
                                 navController.navigate(NavigationScreen.DetailKeluhanScreen(events.idDetailReferensi))
+                            }
+
+                            TypeNotification.PARKIR_HARIAN -> {
+                                navController.navigate(NavigationScreen.DetailParkirHarianMobilScreen(events.idDetailReferensi))
+                            }
+                            TypeNotification.PARKIR_BULANAN -> {
+                                navController.navigate(NavigationScreen.DetailPenyewaanScreen(events.idDetailReferensi))
                             }
                         }
                     }

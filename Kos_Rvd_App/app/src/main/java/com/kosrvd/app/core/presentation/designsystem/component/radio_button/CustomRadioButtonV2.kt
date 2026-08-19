@@ -119,16 +119,20 @@ private fun CustomRadioButtonV2Preview() {
             ZonaParkiran(
                 monthlyFee = 100000,
                 idZonaParkir = "feojfoejf",
-                zoneName = "A",
                 dailyCosts = 2000,
-                status = "Kosong",
+                capacity = 4,
+                slotDipakaiParkirBulanan = 0,
+                slotDipakaiParkirHarian = 0,
+                slotDipakaiOlehTamuHomestay = 0,
             ),
             ZonaParkiran(
                 monthlyFee = 100000,
                 idZonaParkir = "feojfoejf",
-                zoneName = "B",
                 dailyCosts = 2000,
-                status = "Kosong",
+                capacity = 4,
+                slotDipakaiParkirBulanan = 0,
+                slotDipakaiParkirHarian = 0,
+                slotDipakaiOlehTamuHomestay = 0,
             )
         )
 
@@ -141,7 +145,7 @@ private fun CustomRadioButtonV2Preview() {
             listZonaParkiran.forEach { zonaParkiran ->
                 CustomRadioButtonV2(
                     icon = Icons.Filled.LocalParking,
-                    title = ZonaParkirFormatter.format(zonaParkiran.zoneName),
+                    title = ZonaParkirFormatter.format("AB"),
                     subtitle = "1 Slot Mobil",
                     selected = zonaParkiran == selectedOption,
                     onClick = {

@@ -244,7 +244,7 @@ class TambahParkirHarianMobilViewModel @Inject constructor(
             tambahParkirHarianMobilUseCase(
                 idZonaParkir = selectedParkingZone.idZonaParkir,
                 userName = userName,
-                zoneName = selectedParkingZone.zoneName,
+                zoneName = selectedParkingZone.idZonaParkir,
                 numberPlate = numberPlate,
                 carBrand = carBrand,
                 carName = carName,

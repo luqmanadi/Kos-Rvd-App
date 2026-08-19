@@ -16,6 +16,7 @@ object Constant {
 
     // Name Document
     const val OTOMATISASI_DOC = "otomatisasi"
+    const val ZONA_PARKIR_KOS = "ZONA_PARKIR_KOS"
 
     // Child Firebase Storage
     const val IMAGE_LAPORAN_KELUHAN_FOLDER = "imageLaporanKeluhan"
@@ -37,6 +38,7 @@ object Constant {
     const val TAG_PENGHUNI_REPO = "RepoPenghuni"
 
     // Name Field
+    const val SLOT_DIPAKAI_OLEH_TAMU_HOMESTAY = "slotDipakaiOlehTamuHomestay"
     const val INFO_PEMAKAI_ID_AKUN_FIELD = "infoPemakai.idAkun"
     const val USE_AUTO_REMINDER_FIELD = "useAutoReminder"
     const val USE_GENERATE_OTOMATIS_FIELD = "useGenerateOtomatis"
@@ -117,6 +119,8 @@ object Constant {
     const val DIPESAN = "Dipesan"
     const val DIPAKAI = "Dipakai"
     const val DIBATALKAN = "Dibatalkan"
+    const val TYPE_NOTIFICATION_PARKIR_HARIAN = "PARKIR_HARIAN"
+    const val TYPE_NOTIFICATION_PARKIR_BULANAN = "PARKIR_BULANAN"
 
     // Get Key NavControl
     const val DELETE_TAGIHAN_KEY = "DeleteTagihan"
@@ -166,4 +170,14 @@ object Constant {
     const val TITLE_LAPORAN_SELESAI = "Laporan Selesai"
     const val ADMIN_ROLE = "admin"
     const val PENGHUNI_ROLE = "penghuni"
+    const val TITLE_PARKIR_SELESAI_PEMB_DITERIMA = "Parkir Selesai & Pembayaran Diterima"
+    const val TITLE_PARKIR_SELESAI_MENUNGG_PEMB = "Parkir Selesai - Menunggu Pembayaran"
+    const val TITLE_PEMB_PARKIR_LUNAS = "Pembayaran Parkir Lunas"
+    const val TITLE_PENGAJ_PARKIR_HARIAN_BARU = "Pengajuan Parkir Harian Baru"
+    const val TITLE_CHECK_IN_PARKIR_HARIAN_OLEH_ADMIN = "Check-in Parkir Harian (Oleh Admin)"
+    const val TITLE_RIWAYAT_PARKIR_HARIAN_OLEH_ADMIN = "Riwayat Parkir Harian (Oleh Admin)"
+    const val TITLE_PENGINGAT_PEMBAYARAN_PARKIR_HARIAN = "Pengingat Pembayaran Parkir Harian"
+    const val TITLE_PENGAJUAN_PARKIR_DITOLAK = "Pengajuan Parkir Ditolak"
+    const val TITLE_FASILITAS_PARKIR_BULANAN_DITOLAK = "Fasilitas Parkir Bulanan Ditolak"
+    const val TITLE_PENAMBAHAN_PARKIR_BULANAN_DITOLAK = "Penambahan Parkir Bulanan Ditolak"
 }

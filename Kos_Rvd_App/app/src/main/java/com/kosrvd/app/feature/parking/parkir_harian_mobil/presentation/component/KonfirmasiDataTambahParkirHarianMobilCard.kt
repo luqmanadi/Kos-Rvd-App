@@ -85,7 +85,7 @@ fun KonfirmasiDataTambahParkirHarianMobilCard(
             ConfirmationItem(
                 icon = Icons.Default.LocalParking,
                 label = stringResource(R.string.zone_parking),
-                value = "${tambahParkirHarianMobilUiState.selectedZoneParking?.zoneName ?: "-"} - 1 Slot Mobil",
+                value = "${tambahParkirHarianMobilUiState.selectedZoneParking?.idZonaParkir ?: "-"} - 1 Slot Mobil",
                 isLast = false
             )
 
@@ -205,11 +205,13 @@ private fun KonfirmasiDataTambahParkirHarianMobilCardPreview() {
                     completionDate = 1755648000000L, // 20 Aug 2025
                     sumDayBooking = 6,
                     selectedZoneParking = ZonaParkiran(
-                        idZonaParkir = "1",
-                        zoneName = "Zona A",
                         monthlyFee = 100000,
-                        dailyCosts = 1000,
-                        status = "Available"
+                        idZonaParkir = "feojfoejf",
+                        dailyCosts = 2000,
+                        capacity = 4,
+                        slotDipakaiParkirBulanan = 0,
+                        slotDipakaiParkirHarian = 0,
+                        slotDipakaiOlehTamuHomestay = 0,
                     ),
                     carBrand = "Honda",
                     carName = "Jazz",

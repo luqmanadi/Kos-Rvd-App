@@ -7,8 +7,10 @@ import com.google.firebase.firestore.DocumentId
 data class ZonaParkiranDto(
     @DocumentId
     val idZonaParkir: String = "",
-    val zoneName: String = "",
     val monthlyFee: Long = 0,
     val dailyCosts: Long = 0,
-    val status: String = ""
+    val capacity: Int = 4,
+    val slotDipakaiParkirBulanan: Int = 0,
+    val slotDipakaiParkirHarian: Int = 0,
+    val slotDipakaiOlehTamuHomestay: Int = 0
 )

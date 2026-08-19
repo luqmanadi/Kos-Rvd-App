@@ -34,6 +34,8 @@ private fun typeNotificationStringToTypeNotificationEnum(typeNotification: Strin
         Constant.TYPE_NOTIFICATION_TAGIHAN -> TypeNotification.TAGIHAN
         Constant.TYPE_NOTIFICATION_PENGUMUMAN -> TypeNotification.PENGUMUMAN
         Constant.TYPE_NOTIFICATION_LAPORAN_KELUHAN -> TypeNotification.LAPORAN_KELUHAN
+        Constant.TYPE_NOTIFICATION_PARKIR_HARIAN -> TypeNotification.PARKIR_HARIAN
+        Constant.TYPE_NOTIFICATION_PARKIR_BULANAN -> TypeNotification.PARKIR_BULANAN
         else -> TypeNotification.TAGIHAN
     }
 }

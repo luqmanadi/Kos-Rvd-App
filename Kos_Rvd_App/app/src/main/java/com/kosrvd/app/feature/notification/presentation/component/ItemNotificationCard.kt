@@ -27,9 +27,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.google.firebase.Timestamp
 import com.kosrvd.app.R
 import com.kosrvd.app.core.data.constant.Constant
 import com.kosrvd.app.core.presentation.designsystem.theme.KosRvdAppTheme
+import com.kosrvd.app.core.presentation.utils.toAnnouncementDateTimeFormatShort
 import com.kosrvd.app.feature.notification.domain.utils.TypeNotification
 import com.kosrvd.app.feature.notification.presentation.models.NotificationUi
 
@@ -74,7 +76,7 @@ fun ItemNotificationCard(
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = dataNotificationUi.date,
-                    textAlign = TextAlign.Right,
+                    textAlign = TextAlign.End,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -115,6 +117,16 @@ private fun chooseIconByTypeNotif(
         Constant.TITLE_LAPORAN_PERLU_KONFIRMASI -> painterResource(R.drawable.ic_report_menunggu_konfirmasi)
         Constant.TITLE_LAPORAN_DIPROSES -> painterResource(R.drawable.ic_report_process)
         Constant.TITLE_LAPORAN_SELESAI -> painterResource(R.drawable.ic_report_completion)
+        Constant.TITLE_PARKIR_SELESAI_PEMB_DITERIMA -> painterResource(R.drawable.ic_garage_primary)
+        Constant.TITLE_PEMB_PARKIR_LUNAS -> painterResource(R.drawable.ic_garage_primary)
+        Constant.TITLE_PARKIR_SELESAI_MENUNGG_PEMB -> painterResource(R.drawable.ic_garage_secondary)
+        Constant.TITLE_PENGAJ_PARKIR_HARIAN_BARU -> painterResource(R.drawable.ic_garage_secondary)
+        Constant.TITLE_CHECK_IN_PARKIR_HARIAN_OLEH_ADMIN -> painterResource(R.drawable.ic_garage_secondary)
+        Constant.TITLE_RIWAYAT_PARKIR_HARIAN_OLEH_ADMIN -> painterResource(R.drawable.ic_garage_secondary)
+        Constant.TITLE_PENGINGAT_PEMBAYARAN_PARKIR_HARIAN -> painterResource(R.drawable.ic_garage_secondary)
+        Constant.TITLE_PENGAJUAN_PARKIR_DITOLAK -> painterResource(R.drawable.ic_garage_error)
+        Constant.TITLE_FASILITAS_PARKIR_BULANAN_DITOLAK -> painterResource(R.drawable.ic_garage_error)
+        Constant.TITLE_PENAMBAHAN_PARKIR_BULANAN_DITOLAK -> painterResource(R.drawable.ic_garage_error)
         else -> painterResource(R.drawable.ic_bill_error)
     }
 }
@@ -129,9 +141,9 @@ private fun ItemNotificationCardPreview() {
                 idNotifikasi = "",
                 idAkun = "",
                 idDetailReferensi = "",
-                title = "⚠\uFE0F TAGIHAN MULAI MENUNGGAK ⚠\uFE0F",
+                title = "Parkir Selesai & Pembayaran Diterima",
                 content = "Pembayaran ditolak. Segera lakukan pembayaran tagihan kamar no 3. paling lambat 15 Oktober 2025, 23:59",
-                date = "12 Okt 2025, 07:00",
+                date = Timestamp.now().toAnnouncementDateTimeFormatShort(),
                 alreadyRead = false,
                 typeNotification = TypeNotification.TAGIHAN
             ),

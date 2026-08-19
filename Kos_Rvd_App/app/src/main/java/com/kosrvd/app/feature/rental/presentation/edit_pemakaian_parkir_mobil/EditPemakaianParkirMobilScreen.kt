@@ -207,7 +207,7 @@ private fun EditPemakaianParkirMobilMainContent(
                     action = CardAction.None,
                     content = {
                         val textBody = if (editPemakaianParkirMobilUiState.newSelectedZoneParking != null){
-                            val nameZone = ZonaParkirFormatter.format(editPemakaianParkirMobilUiState.newSelectedZoneParking.zoneName)
+                            val nameZone = ZonaParkirFormatter.format(editPemakaianParkirMobilUiState.newSelectedZoneParking.idZonaParkir)
                             val priceZone = editPemakaianParkirMobilUiState.newSelectedZoneParking.monthlyFee.toRupiahFormat()
                             "$nameZone - $priceZone"
                         } else {
@@ -230,7 +230,7 @@ private fun EditPemakaianParkirMobilMainContent(
                     },
                     itemToString = { data ->
                         if (data!= null){
-                            ZonaParkirFormatter.format(data.zoneName)
+                            ZonaParkirFormatter.format(data.idZonaParkir)
                         } else {
                             "Belum Memilih Zona Parkir (Kosong)"
                         }

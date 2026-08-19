@@ -36,11 +36,11 @@ import com.kosrvd.app.core.presentation.designsystem.component.appbar.TopBarLeft
 import com.kosrvd.app.core.presentation.designsystem.component.card.DataEmptyCard
 import com.kosrvd.app.core.presentation.designsystem.component.card.ErrorCard
 import com.kosrvd.app.core.presentation.designsystem.component.text.CustomToastHost
-import com.kosrvd.app.core.presentation.utils.shimmerEffect
 import com.kosrvd.app.core.presentation.designsystem.organism.card.InfoTotalAndCreateSection
 import com.kosrvd.app.core.presentation.utils.ZonaParkirFormatter
-import com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.models.ListZonaParkiranMobilUi
+import com.kosrvd.app.core.presentation.utils.shimmerEffect
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.component.ItemZonaParkirCard
+import com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.models.ListZonaParkiranMobilUi
 
 @Composable
 fun ListZonaParkiranMobilScreen(

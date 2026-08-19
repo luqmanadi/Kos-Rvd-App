@@ -158,7 +158,7 @@ class EditPemakaianParkirMobilViewModel @Inject constructor(
             val selectedInfoZona = if (currentState.newSelectedZoneParking != null) {
                 InfoZonaParkir(
                     idZonaParkir = currentState.newSelectedZoneParking.idZonaParkir,
-                    zoneName = currentState.newSelectedZoneParking.zoneName,
+                    zoneName = currentState.newSelectedZoneParking.idZonaParkir,
                     monthlyFee = currentState.newSelectedZoneParking.monthlyFee
                 )
             } else {

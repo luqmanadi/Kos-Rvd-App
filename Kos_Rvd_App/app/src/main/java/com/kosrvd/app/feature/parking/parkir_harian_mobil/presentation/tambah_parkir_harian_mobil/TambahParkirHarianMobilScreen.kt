@@ -257,7 +257,7 @@ private fun StepTwoSelectZone(
                     tambahParkirHarianMobilUiState.listZoneParking.forEach { data ->
                         CustomRadioButtonV2(
                             icon = Icons.Filled.LocalParking,
-                            title = ZonaParkirFormatter.format(data.zoneName),
+                            title = ZonaParkirFormatter.format("AB"),
                             subtitle = "1 Slot Mobil",
                             selected = data == tambahParkirHarianMobilUiState.selectedZoneParking,
                             onClick = {
@@ -515,16 +515,20 @@ private fun TambahParkirHarianMobilScreenPreview() {
             ZonaParkiran(
                 monthlyFee = 100000,
                 idZonaParkir = "feojfoejf",
-                zoneName = "A",
                 dailyCosts = 2000,
-                status = "Kosong",
+                capacity = 4,
+                slotDipakaiParkirBulanan = 0,
+                slotDipakaiParkirHarian = 0,
+                slotDipakaiOlehTamuHomestay = 0,
             ),
             ZonaParkiran(
                 monthlyFee = 100000,
                 idZonaParkir = "feojfoejf",
-                zoneName = "B",
                 dailyCosts = 2000,
-                status = "Kosong",
+                capacity = 4,
+                slotDipakaiParkirBulanan = 0,
+                slotDipakaiParkirHarian = 0,
+                slotDipakaiOlehTamuHomestay = 0,
             )
         )
         TambahParkirHarianMobilScreen(

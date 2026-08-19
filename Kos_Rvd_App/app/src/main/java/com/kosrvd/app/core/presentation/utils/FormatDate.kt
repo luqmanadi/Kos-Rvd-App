@@ -32,10 +32,11 @@ fun Timestamp.toAnnouncementDateTimeFormat(): String {
     return formatter.format(instant)
 }
 
-// contoh output: "15 Jul 2025, 23:59"
+// contoh output: "15 Jul 2025
+//                       23:59" (Gunakan TextAlign.End di UI untuk rata kanan)
 fun Timestamp.toAnnouncementDateTimeFormatShort(): String {
     val instant: Instant = this.toDate().toInstant()
-    val pattern = "dd MMM yyyy, HH:mm"
+    val pattern = "dd MMM yyyy\nHH:mm"
     val formatter = DateTimeFormatter
         .ofPattern(pattern, INDONESIAN_LOCALE)
         .withZone(JAKARTA_ZONE_ID)

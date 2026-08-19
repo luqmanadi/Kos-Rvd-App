@@ -93,7 +93,7 @@ class DetailZonaParkiranMobilViewModel @Inject constructor(
     private fun navigateToEditZoneName() {
         viewModelScope.launch {
             val idZonaParkir = _state.value.detailZonaParkiranMobilUi?.idZonaParkir ?: ""
-            val namaZona = _state.value.detailZonaParkiranMobilUi?.zoneName ?: ""
+            val namaZona = _state.value.detailZonaParkiranMobilUi?.idZonaParkir ?: ""
             _events.send(
                 DetailZonaParkiranMobilEvents.NavigateToEditEditZonaParkiranMobil(
                     idZonaParkir = idZonaParkir,
@@ -108,7 +108,7 @@ class DetailZonaParkiranMobilViewModel @Inject constructor(
         viewModelScope.launch {
             val idZonaParkir = _state.value.detailZonaParkiranMobilUi?.idZonaParkir ?: ""
             val biayaBulanan = _state.value.detailZonaParkiranMobilUi?.monthlyFee ?: 0
-            val namaZona = _state.value.detailZonaParkiranMobilUi?.zoneName ?: ""
+            val namaZona = _state.value.detailZonaParkiranMobilUi?.idZonaParkir ?: ""
             _events.send(
                 DetailZonaParkiranMobilEvents.NavigateToEditEditZonaParkiranMobil(
                     idZonaParkir = idZonaParkir,
@@ -124,7 +124,7 @@ class DetailZonaParkiranMobilViewModel @Inject constructor(
         viewModelScope.launch {
             val idZonaParkir = _state.value.detailZonaParkiranMobilUi?.idZonaParkir ?: ""
             val biayaHarian = _state.value.detailZonaParkiranMobilUi?.dailyCosts ?: 0
-            val namaZona = _state.value.detailZonaParkiranMobilUi?.zoneName ?: ""
+            val namaZona = _state.value.detailZonaParkiranMobilUi?.idZonaParkir ?: ""
             _events.send(
                 DetailZonaParkiranMobilEvents.NavigateToEditEditZonaParkiranMobil(
                     idZonaParkir = idZonaParkir,
