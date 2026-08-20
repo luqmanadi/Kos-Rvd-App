@@ -14,9 +14,9 @@ import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.core.domain.utils.onSuccess
 import com.kosrvd.app.core.presentation.utils.PatternValidation
 import com.kosrvd.app.core.presentation.utils.RupiahFormatter
+import com.kosrvd.app.core.presentation.utils.UiText
 import com.kosrvd.app.core.presentation.utils.calculateTotalBill
 import com.kosrvd.app.core.presentation.utils.convertMillisToTimeStamp
-import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.model.ZonaParkiran
 import com.kosrvd.app.feature.rental.domain.model.BuatPenyewaan
 import com.kosrvd.app.feature.rental.domain.model.InfoKamarSewa
 import com.kosrvd.app.feature.rental.domain.model.InfoPakaiParkirMobilBulanan
@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -59,8 +58,7 @@ sealed interface BuatPenyewaanActions {
     data class OnSelectedPenghuniKeduaChange(val selectedPenghuniKedua: Account?) :
         BuatPenyewaanActions
 
-    data class OnSelectedZoneParkingChange(val selectedZoneParking: ZonaParkiran?) :
-        BuatPenyewaanActions
+    data class OnChooseIsUseParkingCarMonthly(val optionSelected: Boolean) : BuatPenyewaanActions
 
     data object AddAlatElektronik : BuatPenyewaanActions
     data class RemoveAlatElektronik(val index: Int) : BuatPenyewaanActions
@@ -114,8 +112,8 @@ class BuatPenyewaanViewModel @Inject constructor(
                 actions.selectedPenghuniPertama
             )
 
-            is BuatPenyewaanActions.OnSelectedZoneParkingChange -> onSelectedZoneParkingChange(
-                actions.selectedZoneParking
+            is BuatPenyewaanActions.OnChooseIsUseParkingCarMonthly -> onChooseIsUseParkingCarMonthly(
+                actions.optionSelected
             )
             is BuatPenyewaanActions.RemoveAlatElektronik -> removeAlatElektronik(actions.index)
             BuatPenyewaanActions.CloseDatePickerDialog -> closeDatePickerDialog()
@@ -152,27 +150,28 @@ class BuatPenyewaanViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
-    private fun observeStep4ValidationAndSync(){
+    private fun observeStep4ValidationAndSync() {
         combine(
             snapshotFlow { carNameState.text },
             snapshotFlow { carBrandState.text },
             snapshotFlow { numberPlateState.text },
-            snapshotFlow { notesState.text }
-        ){ carNameText, carBrandText, numPlateText, notesText ->
+            snapshotFlow { notesState.text },
+            _state // Reaksi saat isUseMonthlyParking berubah
+        ) { carNameText, carBrandText, numPlateText, notesText, currentState ->
             val carName = carNameText.toString()
             val carBrand = carBrandText.toString()
             val numPlate = numPlateText.toString()
             val notes = notesText.toString()
-            val selectedZoneParking = _state.value.selectedZoneParking
+            val isUseParkingCarMonthly = currentState.isUseMonthlyParking
 
             val isCarNameError = !PatternValidation.isCarNameValid(carName)
-            val carNameMessageError = if (selectedZoneParking != null) PatternValidation.getCarNameError(carName) else null
+            val carNameMessageError = if (isUseParkingCarMonthly) PatternValidation.getCarNameError(carName) else UiText.DynamicString("")
 
             val isCarBrandError = !PatternValidation.isCarBrandValid(carBrand)
-            val carBrandMessageError = if (selectedZoneParking != null) PatternValidation.getCarBrandError(carBrand) else null
+            val carBrandMessageError = if (isUseParkingCarMonthly) PatternValidation.getCarBrandError(carBrand) else UiText.DynamicString("")
 
             val isNumbPlateError = !PatternValidation.isNumberPlateValid(numPlate)
-            val numbPlateMessageError = if (selectedZoneParking != null) PatternValidation.getNumberPlateError(numPlate) else null
+            val numbPlateMessageError = if (isUseParkingCarMonthly) PatternValidation.getNumberPlateError(numPlate) else UiText.DynamicString("")
 
             _state.update {
                 it.copy(
@@ -182,7 +181,6 @@ class BuatPenyewaanViewModel @Inject constructor(
                     carBrandError = carBrandMessageError,
                     isNumberPlateError = isNumbPlateError,
                     numberPlateError = numbPlateMessageError,
-                    // Sync values for summary
                     carName = carName,
                     carBrand = carBrand,
                     numberPlate = numPlate,
@@ -258,7 +256,7 @@ class BuatPenyewaanViewModel @Inject constructor(
                 }
                 3 -> true
                 4 -> {
-                    if (currentState.selectedZoneParking != null) {
+                    if (currentState.isUseMonthlyParking) {
                         !currentState.isCarNameError &&
                                 !currentState.isCarBrandError &&
                                 !currentState.isNumberPlateError
@@ -271,33 +269,14 @@ class BuatPenyewaanViewModel @Inject constructor(
         }
     }
 
-    private fun onSelectedZoneParkingChange(selectedZoneParking: ZonaParkiran?) {
-        if (selectedZoneParking == null) {
-            carNameState.clearText()
-            carBrandState.clearText()
-            numberPlateState.clearText()
-            notesState.clearText()
+    private fun onChooseIsUseParkingCarMonthly(optionSelected: Boolean) {
+        val currentMonthlyFee = if (optionSelected) _state.value.infoZonaParkirMobil?.monthlyFee ?: 0L else 0L
+        _state.update { it.copy(
+            isUseMonthlyParking = optionSelected,
+            monthlyFeeParkingCar = currentMonthlyFee
+        ) }
 
-            _state.update {
-                it.copy(
-                    selectedZoneParking = null,
-                    carNameError = null,
-                    isCarNameError = false,
-                    carBrandError = null,
-                    isCarBrandError = false,
-                    numberPlateError = null,
-                    isNumberPlateError = false,
-                    carName = "",
-                    carBrand = "",
-                    numberPlate = "",
-                    notes = ""
-                )
-            }
-        } else {
-            _state.update { it.copy(selectedZoneParking = selectedZoneParking) }
-        }
-
-        observeStep4ValidationAndSync()
+        // observeStep4ValidationAndSync() dihapus dari sini karena sudah reaktif di init
         calculateBill()
     }
 
@@ -369,6 +348,14 @@ class BuatPenyewaanViewModel @Inject constructor(
         viewModelScope.launch {
             val currentState = _state.value
 
+            // Guard terakhir sebelum submit: cek apakah parkir tiba-tiba penuh
+            if (currentState.isUseMonthlyParking && currentState.infoZonaParkirMobil?.isPenuh == true) {
+                _events.send(BuatPenyewaanEvents.ShowSnackBarError("Kuota parkir penuh. Pilihan parkir dibatalkan otomatis."))
+                _state.update { it.copy(isUseMonthlyParking = false, monthlyFeeParkingCar = 0L) }
+                calculateBill()
+                return@launch
+            }
+
             if (currentState.selectedKamar == null || currentState.selectedPenghuniPertama == null || currentState.selectedStartDateMillis == null) {
                 _events.send(BuatPenyewaanEvents.ShowSnackBarError("Data kamar, penghuni pertama, dan tanggal mulai sewa wajib diisi"))
                 return@launch
@@ -392,19 +379,21 @@ class BuatPenyewaanViewModel @Inject constructor(
                 numberRoom = currentState.selectedKamar.numberRoom
             )
 
-            val pemakaianParkirMobil = currentState.selectedZoneParking?.let { zone ->
-                InfoPakaiParkirMobilBulanan(
-                    carName = currentState.carName,
-                    numberPlate = currentState.numberPlate,
-                    carBrand = currentState.carBrand,
-                    notes = currentState.notes.ifEmpty { null },
-                    zonaParkir = InfoZonaParkir(
-                        idZonaParkir = zone.idZonaParkir,
-                        zoneName = zone.idZonaParkir,
-                        monthlyFee = zone.monthlyFee
+            val pemakaianParkirMobil = if (currentState.isUseMonthlyParking){
+                currentState.infoZonaParkirMobil?.let { zone ->
+                    InfoPakaiParkirMobilBulanan(
+                        carName = currentState.carName,
+                        numberPlate = currentState.numberPlate,
+                        carBrand = currentState.carBrand,
+                        notes = currentState.notes.ifEmpty { null },
+                        zonaParkir = InfoZonaParkir(
+                            idZonaParkir = zone.idZonaParkir,
+                            monthlyFee = zone.monthlyFee
+                        )
                     )
-                )
-            }
+                }
+            } else null
+
 
             val buatPenyewaanModel = BuatPenyewaan(
                 listResident = listResident,
@@ -446,7 +435,7 @@ class BuatPenyewaanViewModel @Inject constructor(
         val currentState = _state.value
         val total = calculateTotalBill(
             hargaSewaKamar = currentState.roomPrice,
-            hargaSewaParkirMobil = currentState.selectedZoneParking?.monthlyFee,
+            hargaSewaParkirMobil = currentState.monthlyFeeParkingCar,
             hargaPemakaianElektronik = currentState.listAlatElektronik
         )
         _state.update { it.copy(totalBiaya = total) }
@@ -468,27 +457,56 @@ class BuatPenyewaanViewModel @Inject constructor(
                 return@launch
             }
 
-            getDataInitalBuatPenyewaanUseCase()
-                .onSuccess { result ->
+            getDataInitalBuatPenyewaanUseCase().collect { result ->
+                result.onSuccess { initialData ->
+                    val isParkingNowFull = initialData.infoZoneParking.isPenuh
+                    val wasUsingParking = _state.value.isUseMonthlyParking
+                    
                     _state.update {
-                        it.copy(
+                        var newState = it.copy(
                             isListKamarLoading = false,
-                            listKamar = result.listKamar,
-                            listPenghuni = if (result.listPenghuni.isNotEmpty()) listOf(null) + result.listPenghuni else emptyList(),
-                            listZoneParking = if (result.listZoneParking.isNotEmpty()) listOf(null) + result.listZoneParking else emptyList(),
+                            listKamar = initialData.listKamar,
+                            listPenghuni = if (initialData.listPenghuni.isNotEmpty()) listOf(null) + initialData.listPenghuni else emptyList(),
+                            infoZonaParkirMobil = initialData.infoZoneParking,
                             loadKamarError = null
                         )
+
+                        // Guard: Jika parkir tiba-tiba penuh saat admin sedang mengisi atau sudah memilih
+                        if (isParkingNowFull && wasUsingParking) {
+                            newState = newState.copy(
+                                isUseMonthlyParking = false,
+                                monthlyFeeParkingCar = 0L,
+                                carName = "",
+                                carBrand = "",
+                                numberPlate = "",
+                                notes = ""
+                            )
+                            // Reset TextField form parkir
+                            carNameState.clearText()
+                            carBrandState.clearText()
+                            numberPlateState.clearText()
+                            notesState.clearText()
+                            
+                            viewModelScope.launch {
+                                _events.send(BuatPenyewaanEvents.ShowSnackBarError("Mohon maaf, kuota parkir mobil baru saja penuh. Pilihan parkir otomatis dibatalkan."))
+                            }
+                        }
+                        newState
                     }
-                }
-                .onError { result ->
+                    calculateBill()
+                    updateButtonNextEnabled()
+                }.onError { result ->
                     _state.update {
                         it.copy(
                             isListKamarLoading = false,
                             loadKamarError = result.message,
-                            listKamar = emptyList()
+                            listKamar = emptyList(),
+                            listPenghuni = emptyList(),
+                            infoZonaParkirMobil = null,
                         )
                     }
                 }
+            }
         }
     }
 }

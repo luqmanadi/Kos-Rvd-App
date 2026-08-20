@@ -1,17 +1,14 @@
 package com.kosrvd.app.presentation.navigation
 
 import com.kosrvd.app.presentation.navigation.models.AlatElektronikSerialize
-import com.kosrvd.app.presentation.navigation.models.EditPindahKamarType
 import com.kosrvd.app.presentation.navigation.models.EditTypeKamar
 import com.kosrvd.app.presentation.navigation.models.InfoPakaiParkirMobilBulananSerialize
 import com.kosrvd.app.presentation.navigation.models.ResultCreatePenyewaan
 import com.kosrvd.app.presentation.navigation.models.ResultLaporanKeluhan
 import com.kosrvd.app.presentation.navigation.models.ResultTagihan
-import com.kosrvd.app.presentation.navigation.models.TambahPenghuniType
 import com.kosrvd.app.presentation.navigation.models.TemporaryData
 import com.kosrvd.app.feature.profile.domain.utils.TypeEdit
 import com.kosrvd.app.feature.room.domain.utils.TypeEditKamar
-import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.utils.TypeEditZonaParkir
 import com.kosrvd.app.core.presentation.utils.TypeResult
 import kotlinx.serialization.Serializable
 
@@ -159,18 +156,7 @@ sealed interface NavigationScreen {
     data object BuatPenyewaanScreen : NavigationScreen {
         override val route: String = "buat_penyewaan"
     }
-    @Serializable
-    data class TambahPenguniScreen(
-        val tambahPenghuniType: TambahPenghuniType
-    ) : NavigationScreen {
-        override val route: String = "tambah_penghuni"
-    }
-    @Serializable
-    data class PindahKamarScreen(
-        val editPindahKamarType: EditPindahKamarType
-    ) : NavigationScreen {
-        override val route: String = "pindah_kamar"
-    }
+
     @Serializable
     data class EditPemakaianAlatEleketronikScreen(
         val idPenyewaan: String,
@@ -220,31 +206,8 @@ sealed interface NavigationScreen {
 
     // Zona Parkir Graph di dalam Main Graph
     @Serializable
-    data object ListZonaParkirScreen : NavigationScreen {
-        override val route: String = "list_zona_parkir"
-    }
-
-    @Serializable
     data object KelolaZonaParkirMobilScreen : NavigationScreen {
         override val route: String = "kelola_zona_parkir_mobil"
-    }
-    @Serializable
-    data class DetailZonaParkirScreen(val idZonaParkir: String) : NavigationScreen {
-        override val route: String = "detail_zona_parkir"
-    }
-    @Serializable
-    data object TambahZonaParkirScreen : NavigationScreen {
-        override val route: String = "tambah_zona_parkir"
-    }
-    @Serializable
-    data class EditZonaParkirScreen(
-        val idZonaParkir: String,
-        val typeEditZonaParkir: TypeEditZonaParkir,
-        val biayaBulanan: Long? = null,
-        val biayaHarian: Long? = null,
-        val namaZona: String? = null
-    ) : NavigationScreen {
-        override val route: String = "edit_zona_parkir"
     }
 
 

@@ -49,7 +49,6 @@ fun InfoPakaiParkirMobilBulananDto.toInfoPakaiParkirMobil(): InfoPakaiParkirMobi
 fun InfoZonaParkirDto.toInfoZonaParkir(): InfoZonaParkir {
     return InfoZonaParkir(
         idZonaParkir = this.idZonaParkir,
-        zoneName = this.zoneName,
         monthlyFee = this.monthlyFee
     )
 }

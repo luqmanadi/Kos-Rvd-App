@@ -484,6 +484,7 @@
     <string name="change_save">Simpan Perubahan</string>
     <string name="description_dialog_confirm_change_slot_foreign">Apakah Anda yakin ingin menyimpan perubahan jumlah slot tamu homestay ini? Perubahan akan langsung memperbarui sisa slot parkir tersedia.</string>
     <string name="cost_monthly_parking">Biaya Parkir Bulanan</string>
+    <string name="title_above_radio_button_use_parking_monthly">Apakah Akan Memakai Parkir Mobil Bulanan?</string>
     <string name="cost_daily_parking">Biaya Parkir Harian</string>
     <string name="payment_status">Status Pembayaran</string>
     <string name="information_transportation_and_bill">Informasi Kendaraan &amp; Rincian Biaya</string>

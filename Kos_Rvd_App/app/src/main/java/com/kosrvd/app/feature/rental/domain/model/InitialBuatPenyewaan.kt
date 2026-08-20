@@ -7,5 +7,5 @@ import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.model.ZonaParki
 data class InitialBuatPenyewaan(
     val listKamar: List<Kamar>,
     val listPenghuni: List<Account>,
-    val listZoneParking: List<ZonaParkiran>
+    val infoZoneParking: ZonaParkiran
 )

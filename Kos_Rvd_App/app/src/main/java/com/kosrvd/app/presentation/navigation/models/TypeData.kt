@@ -95,14 +95,12 @@ data class InfoPakaiParkirMobilBulananSerialize(
 @Serializable
 data class InfoZonaParkirSerialize(
     val idZonaParkir: String,
-    val zoneName: String,
     val monthlyFee: Long
 )
 
 fun InfoZonaParkirSerialize.toInfoZonaParkir(): InfoZonaParkir {
     return InfoZonaParkir(
         idZonaParkir = this.idZonaParkir,
-        zoneName = this.zoneName,
         monthlyFee = this.monthlyFee
     )
 }
@@ -120,7 +118,16 @@ fun InfoPakaiParkirMobilBulanan.toInfoPakaiParkirMobilBulananSerialize(): InfoPa
 fun InfoZonaParkir.toInfoZonaParkirSerialize(): InfoZonaParkirSerialize {
     return InfoZonaParkirSerialize(
         idZonaParkir = this.idZonaParkir,
-        zoneName = this.zoneName,
         monthlyFee = this.monthlyFee
+    )
+}
+
+fun InfoPakaiParkirMobilBulananSerialize.toInfoPakaiParkirMobilBulanan(): InfoPakaiParkirMobilBulanan {
+    return InfoPakaiParkirMobilBulanan(
+        carName = this.carName,
+        numberPlate = this.numberPlate,
+        carBrand = this.carBrand,
+        notes = this.notes,
+        zonaParkir = this.zonaParkir.toInfoZonaParkir()
     )
 }

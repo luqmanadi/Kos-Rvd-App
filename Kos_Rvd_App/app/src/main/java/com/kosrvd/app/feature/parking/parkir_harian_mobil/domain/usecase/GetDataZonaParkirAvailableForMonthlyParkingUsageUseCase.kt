@@ -4,10 +4,9 @@ import com.kosrvd.app.core.domain.usecase.CheckNetworkUseCase
 import com.kosrvd.app.core.domain.utils.DataError
 import com.kosrvd.app.core.domain.utils.Result
 import com.kosrvd.app.core.domain.utils.getOrElse
-import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.model.ZonaParkiran
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.repository.ParkirHarianMobilRepository
+import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.model.ZonaParkiran
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.repository.ZonaParkiranMobilRepository
-import com.kosrvd.app.feature.rental.presentation.edit_pemakaian_parkir_mobil.EditPemakaianParkirMobilEvents
 import javax.inject.Inject
 
 class GetDataZonaParkirAvailableForMonthlyParkingUsageUseCase @Inject constructor(

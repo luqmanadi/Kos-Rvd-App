@@ -5,11 +5,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kosrvd.app.R
+import com.kosrvd.app.core.domain.usecase.CheckNetworkUseCase
 import com.kosrvd.app.core.domain.utils.Result
 import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.core.domain.utils.onSuccess
 import com.kosrvd.app.core.presentation.utils.RupiahFormatter
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.repository.ZonaParkiranMobilRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,7 +44,8 @@ sealed interface KelolaParkirActions {
 }
 
 class KelolaParkirViewModel @Inject constructor(
-    private val zonaParkiranMobilRepository: ZonaParkiranMobilRepository
+    private val zonaParkiranMobilRepository: ZonaParkiranMobilRepository,
+    private val checkNetworkUseCase: CheckNetworkUseCase
 ) : ViewModel() {
 
     val biayaBulananState = TextFieldState()
@@ -59,10 +62,24 @@ class KelolaParkirViewModel @Inject constructor(
         observeInputChanges()
     }
 
+    private var loadZonaJob: Job? = null
     private fun loadZonaParkiranMobil() {
-        viewModelScope.launch {
+        loadZonaJob?.cancel()
+        loadZonaJob = viewModelScope.launch {
             if (_state.value.zonaParkiran == null) {
                 _state.update { it.copy(isLoading = true, loadError = null) }
+            }
+
+            if (!checkNetworkUseCase()){
+                _state.update {
+                    it.copy(
+                        isLoading = false,
+                        loadError = "Tidak ada koneksi internet. Mohon cek kembali jaringan Anda.",
+                        zonaParkiran = null,
+                        tempSlotTamu = 0
+                    )
+                }
+                return@launch
             }
 
             zonaParkiranMobilRepository.getZonaParkirStream().collect { result ->

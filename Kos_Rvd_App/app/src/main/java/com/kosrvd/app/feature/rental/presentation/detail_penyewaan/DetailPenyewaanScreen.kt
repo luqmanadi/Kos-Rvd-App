@@ -350,7 +350,7 @@ private fun DetailPenyewaMainContent(
                     append(" ")
                     append("(${usageParking.numberPlate})")
                     append(" - ")
-                    append(ZonaParkirFormatter.format(usageParking.zonaParkir.zoneName))
+                    append("Zona Parkir Kos")
                     append(" - ")
                     append("${usageParking.zonaParkir.monthlyFee.toRupiahFormat()}/bulan")
                 }

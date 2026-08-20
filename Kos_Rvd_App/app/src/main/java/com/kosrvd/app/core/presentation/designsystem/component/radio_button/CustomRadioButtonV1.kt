@@ -2,15 +2,16 @@ package com.kosrvd.app.core.presentation.designsystem.component.radio_button
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.outlined.AccountBox
 import androidx.compose.material3.Icon
@@ -42,8 +43,11 @@ fun CustomRadioButtonV1(
     onClick: () -> Unit
 ) {
     val fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-    val color =
-        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    val color = when {
+        !enabled -> MaterialTheme.colorScheme.outlineVariant
+        selected -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.outline
+    }
     val icon = if (selected) iconSelected else iconUnselected
     Row(
         modifier = modifier
@@ -70,9 +74,12 @@ fun CustomRadioButtonV1(
         } else {
             RadioButton(
                 selected = selected,
+                enabled = enabled,
                 colors = RadioButtonDefaults.colors(
                     selectedColor = MaterialTheme.colorScheme.primary,
-                    unselectedColor = MaterialTheme.colorScheme.outline
+                    unselectedColor = MaterialTheme.colorScheme.outline,
+                    disabledSelectedColor = MaterialTheme.colorScheme.outlineVariant,
+                    disabledUnselectedColor = MaterialTheme.colorScheme.outlineVariant
                 ),
                 onClick = null
             )
@@ -91,29 +98,42 @@ fun CustomRadioButtonV1(
 @Composable
 private fun CustomRadioButtonV1Preview() {
     KosRvdAppTheme {
-        val radioOptions = listOf("Calls", "Missed")
+        val radioOptions = listOf("Option 1", "Option 2")
         val (selectedOption, onOptionSelected) = remember { mutableStateOf(radioOptions[0]) }
 
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(20.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            radioOptions.forEach { text ->
-                CustomRadioButtonV1(
-                    modifier = Modifier.weight(1f),
-                    iconSelected = Icons.Filled.AccountBox,
-                    iconUnselected = Icons.Outlined.AccountBox,
-                    text = text,
-                    selected = text == selectedOption,
-                    onClick = {
-                        onOptionSelected(text)
-                    },
-                    enabled = true
-                )
+            Text("Enabled State:", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                radioOptions.forEach { text ->
+                    CustomRadioButtonV1(
+                        modifier = Modifier.weight(1f),
+                        text = text,
+                        selected = text == selectedOption,
+                        onClick = { onOptionSelected(text) },
+                        enabled = true
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            Text("Disabled State:", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                radioOptions.forEach { text ->
+                    CustomRadioButtonV1(
+                        modifier = Modifier.weight(1f),
+                        text = text,
+                        selected = text == selectedOption,
+                        onClick = { onOptionSelected(text) },
+                        enabled = false
+                    )
+                }
             }
         }
-
     }
 }

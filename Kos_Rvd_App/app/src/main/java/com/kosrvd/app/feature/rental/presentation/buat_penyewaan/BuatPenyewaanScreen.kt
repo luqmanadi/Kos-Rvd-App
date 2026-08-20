@@ -1,6 +1,7 @@
 package com.kosrvd.app.feature.rental.presentation.buat_penyewaan
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -10,11 +11,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.Garage
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,7 +52,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusEvent
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -76,7 +74,9 @@ import com.kosrvd.app.core.domain.utils.CustomToastHostState
 import com.kosrvd.app.core.presentation.designsystem.component.appbar.TopBarLeftTitle
 import com.kosrvd.app.core.presentation.designsystem.component.button.ActionOutlineButton
 import com.kosrvd.app.core.presentation.designsystem.component.card.ErrorCard
+import com.kosrvd.app.core.presentation.designsystem.component.card.StatusKuotaParkirCard
 import com.kosrvd.app.core.presentation.designsystem.component.date_picker.DatePickerModal
+import com.kosrvd.app.core.presentation.designsystem.component.radio_button.CustomRadioButtonV1
 import com.kosrvd.app.core.presentation.designsystem.component.radio_button.CustomRadioButtonV3
 import com.kosrvd.app.core.presentation.designsystem.component.text.CustomToastHost
 import com.kosrvd.app.core.presentation.designsystem.component.textfield.GeneralTextField
@@ -95,6 +95,8 @@ import com.kosrvd.app.core.presentation.utils.shimmerEffect
 import com.kosrvd.app.core.presentation.utils.toDayMonthAndYearFull
 import com.kosrvd.app.core.presentation.utils.toNumberRoomFormat
 import com.kosrvd.app.core.presentation.utils.toRupiahFormat
+import com.kosrvd.app.feature.billing.presentation.buat_tagihan.BuatTagihanActions
+import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.model.ZonaParkiran
 import com.kosrvd.app.feature.rental.presentation.component.DataPenghuniCard
 import com.kosrvd.app.feature.rental.presentation.component.InfoAkunPenghuniCard
 import com.kosrvd.app.feature.rental.presentation.component.InformasiKamarCard
@@ -557,7 +559,9 @@ private fun StepThreeAddElectronicUsage(
                 ),
                 leadingIcon = {
                     Icon(
-                        modifier = Modifier.size(32.dp).offset(x = 5.dp),
+                        modifier = Modifier
+                            .size(32.dp)
+                            .offset(x = 5.dp),
                         painter = painterResource(R.drawable.ic_rupiah_64),
                         contentDescription = "Logo Rupiah",
                         tint = MaterialTheme.colorScheme.onSurface
@@ -650,6 +654,9 @@ private fun StepFourAddParkingCarUsage(
     notesState: TextFieldState
 ) {
     val scrollState = rememberScrollState()
+    val enabledChooseRadioButton = buatPenyewaanUiState.infoZonaParkirMobil?.isPenuh?.not()
+    val useParkingCarMonthlyOptions = listOf(true, false)
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -673,161 +680,164 @@ private fun StepFourAddParkingCarUsage(
         Column(
             verticalArrangement = Arrangement.spacedBy(15.dp)
         ) {
-            InfoSectionCard(
-                icon = Icons.Filled.Garage,
-                title = stringResource(R.string.parking_zone_price),
-                action = CardAction.None,
-                content = {
-                    val textBody = if (buatPenyewaanUiState.selectedZoneParking != null){
-                        val nameZone = ZonaParkirFormatter.format(buatPenyewaanUiState.selectedZoneParking.idZonaParkir)
-                        val priceZone = buatPenyewaanUiState.selectedZoneParking.monthlyFee.toRupiahFormat()
-                        "$nameZone - $priceZone"
-                    } else {
-                        "Belum Memilih Zona Parkir Mobil"
-                    }
-                    Text(
-                        text = textBody,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            )
-            DropDownCustomV1(
-                items = buatPenyewaanUiState.listZoneParking,
-                selectedItem = buatPenyewaanUiState.selectedZoneParking,
-                onItemSelected = { data ->
-                    buatPenyewaanActions(BuatPenyewaanActions.OnSelectedZoneParkingChange(data))
-                                 },
-                itemToString = { data ->
-                    if (data!= null){
-                        ZonaParkirFormatter.format(data.idZonaParkir)
-                    } else {
-                        "Belum Memilih Zona Parkir (Kosong)"
-                    }
-                },
-                textNoData = R.string.no_data_parking_empty
-            )
-        }
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.fill_data_transportation),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Column(
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                GeneralTextField(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .bringIntoViewRequester(carNameRequester)
-                        .onFocusEvent { focusState ->
-                            if (focusState.isFocused) {
-                                coroutineScope.launch {
-                                    delay(500.milliseconds)
-                                    carNameRequester.bringIntoView()
-                                }
-                            }
-                        },
-                    state = carNameState,
-                    enabled = buatPenyewaanUiState.selectedZoneParking != null,
-                    isError = buatPenyewaanUiState.isCarNameError,
-                    error = buatPenyewaanUiState.carNameError?.asString() ?: "",
-                    label = R.string.name_car,
-                    keyboardOptions = KeyboardOptions.Default.copy(
-                        imeAction = ImeAction.Next,
-                        keyboardType = KeyboardType.Text,
-                        capitalization = KeyboardCapitalization.Words
-                    ),
-                    lineLimits = TextFieldLineLimits.SingleLine
-                )
-                GeneralTextField(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .bringIntoViewRequester(carBrandRequester)
-                        .onFocusEvent { focusState ->
-                            if (focusState.isFocused) {
-                                coroutineScope.launch {
-                                    delay(500.milliseconds)
-                                    carBrandRequester.bringIntoView()
-                                }
-                            }
-                        },
-                    state = carBrandState,
-                    enabled = buatPenyewaanUiState.selectedZoneParking != null,
-                    isError = buatPenyewaanUiState.isCarBrandError,
-                    error = buatPenyewaanUiState.carBrandError?.asString() ?: "",
-                    label = R.string.brand_car,
-                    keyboardOptions = KeyboardOptions.Default.copy(
-                        imeAction = ImeAction.Next,
-                        keyboardType = KeyboardType.Text,
-                        capitalization = KeyboardCapitalization.Words
-                    ),
-                    lineLimits = TextFieldLineLimits.SingleLine
-                )
-                GeneralTextField(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .bringIntoViewRequester(numberPlateRequester)
-                        .onFocusEvent { focusState ->
-                            if (focusState.isFocused) {
-                                coroutineScope.launch {
-                                    delay(500.milliseconds)
-                                    numberPlateRequester.bringIntoView()
-                                }
-                            }
-                        },
-                    state = numberPlateState,
-                    enabled = buatPenyewaanUiState.selectedZoneParking != null,
-                    isError = buatPenyewaanUiState.isNumberPlateError,
-                    error = buatPenyewaanUiState.numberPlateError?.asString() ?: "",
-                    label = R.string.number_police,
-                    keyboardOptions = KeyboardOptions.Default.copy(
-                        imeAction = ImeAction.Next,
-                        keyboardType = KeyboardType.Text,
-                        capitalization = KeyboardCapitalization.Words
-                    ),
-                    lineLimits = TextFieldLineLimits.SingleLine
+            // Info Card Ketersediaan slot
+            buatPenyewaanUiState.infoZonaParkirMobil?.let { zona ->
+                StatusKuotaParkirCard(
+                    kuotaTersedia = zona.slotTersedia
                 )
             }
-        }
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.notes_for_usage_parking_car_monthly),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold
-            )
-            GeneralTextField(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .bringIntoViewRequester(notesRequester)
-                    .onFocusEvent { focusState ->
-                        if (focusState.isFocused) {
-                            coroutineScope.launch {
-                                delay(500.milliseconds)
-                                notesRequester.bringIntoView()
+
+            // radio button choose use parking monthly or not
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.title_above_radio_button_use_parking_monthly),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    useParkingCarMonthlyOptions.forEach { text ->
+                        CustomRadioButtonV1(
+                            modifier = Modifier.weight(1f),
+                            text = if (text) stringResource(R.string.iya) else stringResource(R.string.no),
+                            selected = text == buatPenyewaanUiState.isUseMonthlyParking,
+                            enabled = enabledChooseRadioButton ?: false,
+                            onClick = {
+                                buatPenyewaanActions(BuatPenyewaanActions.OnChooseIsUseParkingCarMonthly(text))
                             }
-                        }
-                    },
-                state = notesState,
-                enabled = buatPenyewaanUiState.selectedZoneParking != null,
-                isError = false,
-                error = "",
-                label = R.string.fill_note,
-                keyboardOptions = KeyboardOptions.Default.copy(
-                    imeAction = ImeAction.Done,
-                    keyboardType = KeyboardType.Text,
-                    capitalization = KeyboardCapitalization.Words
-                ),
-                lineLimits = TextFieldLineLimits.SingleLine
-            )
+                        )
+                    }
+                }
+            }
+        }
+        AnimatedVisibility(
+            visible = buatPenyewaanUiState.isUseMonthlyParking,
+        ) {
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.fill_data_transportation),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    GeneralTextField(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(carNameRequester)
+                            .onFocusEvent { focusState ->
+                                if (focusState.isFocused) {
+                                    coroutineScope.launch {
+                                        delay(500.milliseconds)
+                                        carNameRequester.bringIntoView()
+                                    }
+                                }
+                            },
+                        state = carNameState,
+                        enabled = buatPenyewaanUiState.isUseMonthlyParking && (enabledChooseRadioButton ?: false),
+                        isError = buatPenyewaanUiState.isCarNameError,
+                        error = buatPenyewaanUiState.carNameError.asString(),
+                        label = R.string.name_car,
+                        keyboardOptions = KeyboardOptions.Default.copy(
+                            imeAction = ImeAction.Next,
+                            keyboardType = KeyboardType.Text,
+                            capitalization = KeyboardCapitalization.Words
+                        ),
+                        lineLimits = TextFieldLineLimits.SingleLine
+                    )
+                    GeneralTextField(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(carBrandRequester)
+                            .onFocusEvent { focusState ->
+                                if (focusState.isFocused) {
+                                    coroutineScope.launch {
+                                        delay(500.milliseconds)
+                                        carBrandRequester.bringIntoView()
+                                    }
+                                }
+                            },
+                        state = carBrandState,
+                        enabled = buatPenyewaanUiState.isUseMonthlyParking && (enabledChooseRadioButton ?: false),
+                        isError = buatPenyewaanUiState.isCarBrandError,
+                        error = buatPenyewaanUiState.carBrandError.asString(),
+                        label = R.string.brand_car,
+                        keyboardOptions = KeyboardOptions.Default.copy(
+                            imeAction = ImeAction.Next,
+                            keyboardType = KeyboardType.Text,
+                            capitalization = KeyboardCapitalization.Words
+                        ),
+                        lineLimits = TextFieldLineLimits.SingleLine
+                    )
+                    GeneralTextField(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(numberPlateRequester)
+                            .onFocusEvent { focusState ->
+                                if (focusState.isFocused) {
+                                    coroutineScope.launch {
+                                        delay(500.milliseconds)
+                                        numberPlateRequester.bringIntoView()
+                                    }
+                                }
+                            },
+                        state = numberPlateState,
+                        enabled = buatPenyewaanUiState.isUseMonthlyParking && (enabledChooseRadioButton ?: false),
+                        isError = buatPenyewaanUiState.isNumberPlateError,
+                        error = buatPenyewaanUiState.numberPlateError.asString(),
+                        label = R.string.number_police,
+                        keyboardOptions = KeyboardOptions.Default.copy(
+                            imeAction = ImeAction.Next,
+                            keyboardType = KeyboardType.Text,
+                            capitalization = KeyboardCapitalization.Words
+                        ),
+                        lineLimits = TextFieldLineLimits.SingleLine
+                    )
+                }
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.notes_for_usage_parking_car_monthly),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    GeneralTextField(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(notesRequester)
+                            .onFocusEvent { focusState ->
+                                if (focusState.isFocused) {
+                                    coroutineScope.launch {
+                                        delay(500.milliseconds)
+                                        notesRequester.bringIntoView()
+                                    }
+                                }
+                            },
+                        state = notesState,
+                        enabled = buatPenyewaanUiState.isUseMonthlyParking && (enabledChooseRadioButton ?: false),
+                        isError = false,
+                        error = "",
+                        label = R.string.fill_note,
+                        keyboardOptions = KeyboardOptions.Default.copy(
+                            imeAction = ImeAction.Done,
+                            keyboardType = KeyboardType.Text,
+                            capitalization = KeyboardCapitalization.Words
+                        ),
+                        lineLimits = TextFieldLineLimits.SingleLine
+                    )
+                }
+            }
         }
     }
 }
@@ -867,9 +877,9 @@ private fun StepFiveSummary(
         if (buatPenyewaanUiState.listAlatElektronik.isNotEmpty()){
             PemakaianElektronikCard(listAlatElektronik = buatPenyewaanUiState.listAlatElektronik)
         }
-        if (buatPenyewaanUiState.selectedZoneParking != null){
+        if (buatPenyewaanUiState.isUseMonthlyParking){
             PemakaianParkirMobilCard(
-                zoneName = buatPenyewaanUiState.selectedZoneParking.idZonaParkir,
+                zoneName = "K1-K4 (Zona Parkir Mobil Kos)",
                 carBrand = buatPenyewaanUiState.carBrand,
                 carName = buatPenyewaanUiState.carName,
                 numberPlate = buatPenyewaanUiState.numberPlate,
@@ -878,9 +888,10 @@ private fun StepFiveSummary(
         }
         RincianBiayaFinalCard(
             biayaKamar = buatPenyewaanUiState.roomPrice,
-            biayaPemakaianParkir = buatPenyewaanUiState.selectedZoneParking?.monthlyFee,
+            biayaPemakaianParkir = buatPenyewaanUiState.monthlyFeeParkingCar,
             listAlatElektronik = buatPenyewaanUiState.listAlatElektronik,
-            totalBiaya = buatPenyewaanUiState.totalBiaya
+            totalBiaya = buatPenyewaanUiState.totalBiaya,
+            isUseMonthlyParkingCar = buatPenyewaanUiState.isUseMonthlyParking
         )
     }
 }
@@ -909,6 +920,16 @@ private fun BuatPenyewaanScreenPreview() {
             dateCreated = Timestamp.now()
         )
 
+        val zonaParkiran = ZonaParkiran(
+            idZonaParkir = "",
+            monthlyFee = 100000,
+            dailyCosts = 10000,
+            capacity = 4,
+            slotDipakaiParkirBulanan = 2,
+            slotDipakaiParkirHarian = 1,
+            slotDipakaiOlehTamuHomestay = 1
+        )
+
         // Mock UiState diset ke halaman konfirmasi (Step 5)
         val mockUiState = BuatPenyewaanUiState(
             isListKamarLoading = false,
@@ -917,14 +938,16 @@ private fun BuatPenyewaanScreenPreview() {
             listPenghuni = listOf(null, mockAccount),
             selectedPenghuniPertama = mockAccount,
             listNamePenghuni = listOf("Aditya Pratama"),
-            currentPage = 3,
-            isButtonSubmitLoading = true,
+            currentPage = 5,
+            isButtonSubmitLoading = false,
             listAlatElektronik = listOf(
                 AlatElektronik("Magicom", 0L, Constant.ORIGIN_KAMAR_DEFAULT),
                 AlatElektronik("Dispenser", 25000L, Constant.ADD_ON)
             ),
             showDialogDatePicker = false,
-            selectedStartDateMillis = null
+            selectedStartDateMillis = null,
+            isUseMonthlyParking = false,
+            infoZonaParkirMobil = zonaParkiran
         )
 
         val state1 = TextFieldState()

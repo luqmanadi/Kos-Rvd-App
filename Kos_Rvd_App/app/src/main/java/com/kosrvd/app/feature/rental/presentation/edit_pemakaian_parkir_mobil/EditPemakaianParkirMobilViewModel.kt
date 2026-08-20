@@ -10,16 +10,16 @@ import androidx.navigation.toRoute
 import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.core.domain.utils.onSuccess
 import com.kosrvd.app.core.presentation.utils.PatternValidation
-import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.GetDataZonaParkirAvailableForMonthlyParkingUsageUseCase
-import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.model.ZonaParkiran
+import com.kosrvd.app.feature.parking.zona_parkiran_mobil.data.mappers.toInfoZonaParkir
+import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.repository.ZonaParkiranMobilRepository
 import com.kosrvd.app.feature.rental.domain.model.InfoPakaiParkirMobilBulanan
-import com.kosrvd.app.feature.rental.domain.model.InfoZonaParkir
 import com.kosrvd.app.feature.rental.domain.repository.PenyewaanRepository
 import com.kosrvd.app.presentation.navigation.NavigationScreen
 import com.kosrvd.app.presentation.navigation.models.CustomNavTypes
 import com.kosrvd.app.presentation.navigation.models.InfoPakaiParkirMobilBulananSerialize
-import com.kosrvd.app.presentation.navigation.models.toInfoZonaParkir
+import com.kosrvd.app.presentation.navigation.models.toInfoPakaiParkirMobilBulanan
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,15 +41,15 @@ sealed interface EditPemakaianParkirMobilActions {
     data object NavigateBack : EditPemakaianParkirMobilActions
     data object SaveEditPemakaianParkirMobil : EditPemakaianParkirMobilActions
     data object EndPemakaianParkirMobil : EditPemakaianParkirMobilActions
-    data class OnSelectedZoneParkingChange(val selectedZoneParking: ZonaParkiran?) :
-        EditPemakaianParkirMobilActions
+    data object AddPemakaianParkirMobil : EditPemakaianParkirMobilActions
+    data object TryAgain : EditPemakaianParkirMobilActions
 }
 
 @HiltViewModel
 class EditPemakaianParkirMobilViewModel @Inject constructor(
     private val penyewaanRepository: PenyewaanRepository,
-    private val getDataZonaParkirAvailableForMonthlyParkingUsageUseCase: GetDataZonaParkirAvailableForMonthlyParkingUsageUseCase,
-    private val savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    private val zonaParkiranMobilRepository: ZonaParkiranMobilRepository
 ) : ViewModel() {
 
     // Input States
@@ -74,7 +74,6 @@ class EditPemakaianParkirMobilViewModel @Inject constructor(
             )
 
         initialData(arguments.idPenyewaan, arguments.pemakaianParkirMobilBulanan)
-        loadAllZonaParkir()
         observeReactiveStates()
     }
 
@@ -99,16 +98,15 @@ class EditPemakaianParkirMobilViewModel @Inject constructor(
             val isNoValidationErrors = isCarNameValid && isCarBrandValid && isNumberPlateValid
             val isDataValid = isMandatoryFieldsFilled && isNoValidationErrors
 
-            val hasChanged = if (currentState.oldSelectedZoneParking != null) {
-                // Mode Edit: Harus valid DAN ada perubahan dari data awal
-                currentState.newSelectedZoneParking != null ||
+            val hasChanged = if (currentState.parkingCarNowInUsed != null) {
+                // Mode Edit Data: Harus valid DAN ada perubahan dari data awal
                 name != currentState.oldCarName ||
                 brand != currentState.oldCarBrand ||
                 plate != currentState.oldNumberPlate ||
                 notesText != currentState.oldNotes
             } else {
-                // Mode Tambah: Harus valid DAN zona parkir sudah dipilih
-                currentState.newSelectedZoneParking != null
+                // Mode Tambah Data: Harus valid DAN kuota masih ada
+                currentState.infoZonaParkirNow?.isPenuh == false
             }
 
             _state.update { it.copy(
@@ -127,56 +125,99 @@ class EditPemakaianParkirMobilViewModel @Inject constructor(
         when (actions) {
             EditPemakaianParkirMobilActions.EndPemakaianParkirMobil -> endPemakaianParkirMobil()
             EditPemakaianParkirMobilActions.NavigateBack -> navigateBack()
-            is EditPemakaianParkirMobilActions.OnSelectedZoneParkingChange -> onSelectedZoneParkingChange(
-                actions.selectedZoneParking
-            )
             EditPemakaianParkirMobilActions.SaveEditPemakaianParkirMobil -> saveEditPemakaianParkirMobil()
+            EditPemakaianParkirMobilActions.AddPemakaianParkirMobil -> addPemakaianParkirMobil()
+            EditPemakaianParkirMobilActions.TryAgain -> loadDataZonaParkirNewest()
         }
     }
 
-    private fun loadAllZonaParkir() {
+    private var dataZonaParkirJob: Job? = null
+    private fun loadDataZonaParkirNewest() {
+        dataZonaParkirJob?.cancel()
+        dataZonaParkirJob = viewModelScope.launch {
+            val currentState = _state.value
+            if (currentState.infoZonaParkirNow == null) {
+                _state.update { it.copy(isLoadingLoadData = true) }
+            }
+
+            zonaParkiranMobilRepository.getZonaParkirStream().collect { result ->
+                result.onSuccess { data ->
+                    val isBecameFull = data.isPenuh
+                    val isModeAdd = _state.value.parkingCarNowInUsed == null
+                    
+                    _state.update {
+                        it.copy(
+                            isLoadingLoadData = false,
+                            infoZonaParkirNow = data,
+                            loadDataError = null
+                        )
+                    }
+
+                    if (isModeAdd && isBecameFull) {
+                        _events.send(EditPemakaianParkirMobilEvents.ShowSnackBarError("Mohon maaf, kuota parkir mobil baru saja penuh."))
+                    }
+                }.onError { error ->
+                    _state.update {
+                        it.copy(
+                            isLoadingLoadData = false,
+                            loadDataError = error.message
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun addPemakaianParkirMobil() {
         viewModelScope.launch {
-            getDataZonaParkirAvailableForMonthlyParkingUsageUseCase()
-                .onSuccess { listZona ->
-                    _state.update { it.copy(listZonaParkir = listZona) }
-                }
-                .onError { error ->
-                    _events.send(EditPemakaianParkirMobilEvents.ShowSnackBarError(error.message))
-                }
-        }
-    }
+            val currentState = _state.value
+            
+            // Guard: Cek ketersediaan kuota tepat sebelum submit
+            if (currentState.infoZonaParkirNow == null || currentState.infoZonaParkirNow.isPenuh) {
+                _events.send(EditPemakaianParkirMobilEvents.ShowSnackBarError("Mohon maaf, kuota parkir mobil sudah penuh."))
+                return@launch
+            }
 
-    private fun onSelectedZoneParkingChange(selectedZoneParking: ZonaParkiran?) {
-        _state.update { it.copy(newSelectedZoneParking = selectedZoneParking) }
+            _state.update { it.copy(isButtonSubmitLoading = true) }
+
+            val modelInfoParkirMobilBulanan = InfoPakaiParkirMobilBulanan(
+                carName = carNameState.text.toString(),
+                numberPlate = numberPlateState.text.toString(),
+                carBrand = carBrandState.text.toString(),
+                notes = notesState.text.toString().ifEmpty { null },
+                zonaParkir = currentState.infoZonaParkirNow.toInfoZonaParkir()
+            )
+
+            penyewaanRepository.editPemakaianParkirMobilBulanan(
+                idPenyewaan = currentState.idPenyewaan,
+                pakaiParkirMobilBulanan = modelInfoParkirMobilBulanan,
+            ).onSuccess {
+                _state.update { it.copy(isButtonSubmitLoading = false) }
+                _events.send(EditPemakaianParkirMobilEvents.NavigateBackSuccessEditPemakaianParkirMobil)
+            }.onError { error ->
+                _state.update { it.copy(isButtonSubmitLoading = false) }
+                _events.send(EditPemakaianParkirMobilEvents.ShowSnackBarError(error.message))
+            }
+        }
     }
 
     private fun saveEditPemakaianParkirMobil() {
         viewModelScope.launch {
             _state.update { it.copy(isButtonSubmitLoading = true) }
             val currentState = _state.value
-            
-            val selectedInfoZona = if (currentState.newSelectedZoneParking != null) {
-                InfoZonaParkir(
-                    idZonaParkir = currentState.newSelectedZoneParking.idZonaParkir,
-                    zoneName = currentState.newSelectedZoneParking.idZonaParkir,
-                    monthlyFee = currentState.newSelectedZoneParking.monthlyFee
-                )
-            } else {
-                currentState.oldSelectedZoneParking
-            }
 
-            if (selectedInfoZona != null) {
-                val modelInfoParkirMobilBulanan = InfoPakaiParkirMobilBulanan(
+            if (currentState.parkingCarNowInUsed != null) {
+                val dataInfoParkirTerbaru = InfoPakaiParkirMobilBulanan(
                     carName = carNameState.text.toString(),
                     numberPlate = numberPlateState.text.toString(),
                     carBrand = carBrandState.text.toString(),
                     notes = notesState.text.toString().ifEmpty { null },
-                    zonaParkir = selectedInfoZona
+                    zonaParkir = currentState.parkingCarNowInUsed.zonaParkir
                 )
 
                 penyewaanRepository.editPemakaianParkirMobilBulanan(
                     idPenyewaan = currentState.idPenyewaan,
-                    pakaiParkirMobilBulanan = modelInfoParkirMobilBulanan,
+                    pakaiParkirMobilBulanan = dataInfoParkirTerbaru,
                 ).onSuccess {
                     _state.update { it.copy(isButtonSubmitLoading = false) }
                     _events.send(EditPemakaianParkirMobilEvents.NavigateBackSuccessEditPemakaianParkirMobil)
@@ -188,7 +229,7 @@ class EditPemakaianParkirMobilViewModel @Inject constructor(
                 _state.update {
                     it.copy(isButtonSubmitLoading = false)
                 }
-                _events.send(EditPemakaianParkirMobilEvents.ShowSnackBarError("Zona parkir tidak boleh kosong"))
+                _events.send(EditPemakaianParkirMobilEvents.ShowSnackBarError("Data Pemakaian Parkir Anda Saat Ini Tidak Ada. Solusi Akhiri Sewa"))
             }
         }
     }
@@ -218,22 +259,29 @@ class EditPemakaianParkirMobilViewModel @Inject constructor(
 
     private fun initialData(
         idPenyewaan: String,
-        pemakaianParkirMobilBulanan: InfoPakaiParkirMobilBulananSerialize?
+        pemakaianParkirMobilBulananSerialize: InfoPakaiParkirMobilBulananSerialize?
     ) {
-        _state.update {
-            it.copy(
-                idPenyewaan = idPenyewaan,
-                oldSelectedZoneParking = pemakaianParkirMobilBulanan?.zonaParkir?.toInfoZonaParkir(),
-                oldCarName = pemakaianParkirMobilBulanan?.carName ?: "",
-                oldCarBrand = pemakaianParkirMobilBulanan?.carBrand ?: "",
-                oldNumberPlate = pemakaianParkirMobilBulanan?.numberPlate ?: "",
-                oldNotes = pemakaianParkirMobilBulanan?.notes ?: "",
-            )
+        if (pemakaianParkirMobilBulananSerialize != null){
+            _state.update {
+                it.copy(
+                    loadDataError = null,
+                    isLoadingLoadData = false,
+                    idPenyewaan = idPenyewaan,
+                    parkingCarNowInUsed = pemakaianParkirMobilBulananSerialize.toInfoPakaiParkirMobilBulanan(),
+                    oldCarName = pemakaianParkirMobilBulananSerialize.carName,
+                    oldCarBrand = pemakaianParkirMobilBulananSerialize.carBrand,
+                    oldNumberPlate = pemakaianParkirMobilBulananSerialize.numberPlate,
+                    oldNotes = pemakaianParkirMobilBulananSerialize.notes ?: "",
+                )
+            }
+
+            carNameState.setTextAndPlaceCursorAtEnd(pemakaianParkirMobilBulananSerialize.carName)
+            carBrandState.setTextAndPlaceCursorAtEnd(pemakaianParkirMobilBulananSerialize.carBrand)
+            numberPlateState.setTextAndPlaceCursorAtEnd(pemakaianParkirMobilBulananSerialize.numberPlate)
+            notesState.setTextAndPlaceCursorAtEnd(pemakaianParkirMobilBulananSerialize.notes ?: "")
+        } else{
+            _state.update { it.copy(idPenyewaan = idPenyewaan) }
+            loadDataZonaParkirNewest()
         }
-        
-        carNameState.setTextAndPlaceCursorAtEnd(pemakaianParkirMobilBulanan?.carName ?: "")
-        carBrandState.setTextAndPlaceCursorAtEnd(pemakaianParkirMobilBulanan?.carBrand ?: "")
-        numberPlateState.setTextAndPlaceCursorAtEnd(pemakaianParkirMobilBulanan?.numberPlate ?: "")
-        notesState.setTextAndPlaceCursorAtEnd(pemakaianParkirMobilBulanan?.notes ?: "")
     }
 }

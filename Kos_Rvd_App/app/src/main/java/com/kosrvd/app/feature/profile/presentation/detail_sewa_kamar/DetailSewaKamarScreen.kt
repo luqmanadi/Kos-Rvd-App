@@ -172,7 +172,7 @@ private fun DetailSewaKamarContent(
                     if (detailSewaKamarUi.pemakaianParkirMobil != null){
                         Text(
                             text = buildString {
-                                append("Zona ${detailSewaKamarUi.pemakaianParkirMobil.zonaParkir.zoneName.capitalize(Locale.current)}")
+                                append("Zona Parkir Mobil Kos")
                                 append(" - ")
                                 append(detailSewaKamarUi.pemakaianParkirMobil.zonaParkir.monthlyFee.toRupiahFormat())
                                 append("/bulan")

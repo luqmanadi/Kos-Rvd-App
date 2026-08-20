@@ -7,7 +7,6 @@ import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.core.domain.utils.onSuccess
 import com.kosrvd.app.core.presentation.utils.PatternValidation
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.model.ZonaParkiran
-import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.usecase.GetListZonaParkirHarianUseCase
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.TambahParkirHarianMobilUseCase
 import com.kosrvd.app.core.presentation.utils.toDayMonthShortAndYear
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -42,8 +41,7 @@ sealed interface TambahParkirHarianMobilActions {
 
 @HiltViewModel
 class TambahParkirHarianMobilViewModel @Inject constructor(
-    private val tambahParkirHarianMobilUseCase: TambahParkirHarianMobilUseCase,
-    private val getListZonaParkirHarianUseCase: GetListZonaParkirHarianUseCase
+    private val tambahParkirHarianMobilUseCase: TambahParkirHarianMobilUseCase
 ): ViewModel() {
     private val _state = MutableStateFlow(TambahParkirHarianMobilUiState())
     val state = _state.asStateFlow()
@@ -197,15 +195,7 @@ class TambahParkirHarianMobilViewModel @Inject constructor(
                 return@launch
             }
 
-            getListZonaParkirHarianUseCase(
-                startDate = startDate,
-                completionDate = completionDate
-            ).onSuccess { result ->
-                Log.d("Load List Zone", result.toString())
-                _state.update { it.copy(isListZoneParkingLoading = false, listZoneParking = result) }
-            }.onError { result ->
-                _state.update { it.copy(isListZoneParkingLoading = false, loadError = result.message) }
-            }
+
         }
     }
 

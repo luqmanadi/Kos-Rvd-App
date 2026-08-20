@@ -41,7 +41,8 @@ import com.kosrvd.app.core.presentation.utils.toRupiahFormat
 fun RincianBiayaFinalCard(
     modifier: Modifier = Modifier,
     biayaKamar: Long,
-    biayaPemakaianParkir: Long?,
+    biayaPemakaianParkir: Long,
+    isUseMonthlyParkingCar: Boolean,
     listAlatElektronik: List<AlatElektronik>,
     totalBiaya: Long
 ) {
@@ -81,9 +82,9 @@ fun RincianBiayaFinalCard(
             BiayaRow(label = "Sewa Kamar Bulanan", value = biayaKamar)
 
             // Sewa Parkir Mobil (Conditional)
-            biayaPemakaianParkir?.let {
+            if (isUseMonthlyParkingCar){
                 Spacer(Modifier.height(12.dp))
-                BiayaRow(label = "Sewa Parkir Mobil Bulanan", value = it)
+                BiayaRow(label = "Sewa Parkir Mobil Bulanan", value = biayaPemakaianParkir)
             }
 
             // Pemakaian Alat Elektronik (Conditional)
@@ -231,7 +232,8 @@ fun RincianBiayaFinalCardPreview() {
                     AlatElektronik("Magicom", 0L, ""),
                     AlatElektronik("Dispenser", 25000L, "")
                 ),
-                totalBiaya = 1975000L
+                totalBiaya = 1975000L,
+                isUseMonthlyParkingCar = true
             )
         }
     }

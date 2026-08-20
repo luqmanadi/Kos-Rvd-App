@@ -17,25 +17,26 @@ data class BuatPenyewaanUiState(
     val listPenghuni: List<Account?> = emptyList(),
     val selectedPenghuniPertama: Account? = null,
     val selectedPenghuniKedua: Account? = null,
-    val listZoneParking: List<ZonaParkiran?> = emptyList(),
-    val selectedZoneParking: ZonaParkiran? = null,
+    val infoZonaParkirMobil: ZonaParkiran? = null,
+    val isUseMonthlyParking: Boolean = false,
     val listAlatElektronik: List<AlatElektronik> = emptyList(),
-    
+
     val carName: String = "",
-    val carNameError: UiText? = null,
+    val carNameError: UiText = UiText.DynamicString(""),
     val isCarNameError: Boolean = false,
-    
+
     val carBrand: String = "",
-    val carBrandError: UiText? = null,
+    val carBrandError: UiText= UiText.DynamicString(""),
     val isCarBrandError: Boolean = false,
-    
+
     val numberPlate: String = "",
-    val numberPlateError: UiText? = null,
+    val numberPlateError: UiText= UiText.DynamicString(""),
     val isNumberPlateError: Boolean = false,
-    
+
     val notes: String = "",
-    
+
     val listNamePenghuni: List<String> = emptyList(),
+    val monthlyFeeParkingCar: Long = 0,
     val roomPrice: Long = 0,
     val totalBiaya: Long = 0,
     val currentPage: Int = 1,
