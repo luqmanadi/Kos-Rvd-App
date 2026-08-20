@@ -7,6 +7,7 @@ data class Account(
     val name: String,
     val photo: String,
     val role: String,
+    val email: String,
     val status: String,
     val numberOfUnreadNotification: Int,
     val dataPenghuni: DetailPenghuni? = null,

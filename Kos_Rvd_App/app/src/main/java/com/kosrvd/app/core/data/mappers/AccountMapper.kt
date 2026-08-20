@@ -23,6 +23,7 @@ fun AccountDto.toAccount(): Account {
         photo = this.photo,
         role = this.role,
         status = this.status,
+        email = this.email,
         dateCreated = this.dateCreated,
         fcmTokens = this.fcmTokens.toListFcmTokenData(),
         numberOfUnreadNotification = this.numberOfUnreadNotification,

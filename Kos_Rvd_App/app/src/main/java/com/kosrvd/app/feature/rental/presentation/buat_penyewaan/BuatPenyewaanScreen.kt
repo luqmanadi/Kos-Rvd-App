@@ -914,6 +914,7 @@ private fun BuatPenyewaanScreenPreview() {
             idAkun = "acc1",
             name = "Aditya Pratama",
             photo = "",
+            email = "ddd@gmail.com",
             role = Constant.PENGHUNI_ROLE,
             status = Constant.ACTIVE,
             numberOfUnreadNotification = 0,

@@ -1,6 +1,7 @@
 package com.kosrvd.app.feature.parking.zona_parkiran_mobil.presentation.kelola_parkir_mobil_kos
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,6 +12,7 @@ import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.core.domain.utils.onSuccess
 import com.kosrvd.app.core.presentation.utils.RupiahFormatter
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.repository.ZonaParkiranMobilRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +45,7 @@ sealed interface KelolaParkirActions {
     data class NavigateToPreviewZonaParkiranMobil(val packageName: String): KelolaParkirActions
 }
 
+@HiltViewModel
 class KelolaParkirViewModel @Inject constructor(
     private val zonaParkiranMobilRepository: ZonaParkiranMobilRepository,
     private val checkNetworkUseCase: CheckNetworkUseCase
@@ -95,6 +98,9 @@ class KelolaParkirViewModel @Inject constructor(
                             } else {
                                 currentState.tempSlotTamu.coerceAtMost(maxAllowed)
                             }
+
+                            biayaBulananState.setTextAndPlaceCursorAtEnd(RupiahFormatter.format(data.monthlyFee.toString()))
+                            biayaHarianState.setTextAndPlaceCursorAtEnd(RupiahFormatter.format(data.dailyCosts.toString()))
 
                             currentState.copy(
                                 isLoading = false,

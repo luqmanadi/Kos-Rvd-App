@@ -83,7 +83,7 @@ fun MainGraph(
                         rootNavController.navigate(NavigationGraph.ParkiranHarianMobilGraph)
                     }
                     is DashboardEvent.NavigateToZonaParkir -> {
-                        rootNavController.navigate(NavigationGraph.ZonaParkirGraph)
+                        rootNavController.navigate(NavigationScreen.KelolaZonaParkirMobilScreen)
                     }
                 }
             }

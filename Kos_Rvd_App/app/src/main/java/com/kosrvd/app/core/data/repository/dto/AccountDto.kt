@@ -11,6 +11,7 @@ data class AccountDto(
     val idAkun: String = "",
     val name: String = "",
     val photo: String = "",
+    val email: String = "",
     val role: String = "",
     val status: String = "",
     val numberOfUnreadNotification: Int = 0,
