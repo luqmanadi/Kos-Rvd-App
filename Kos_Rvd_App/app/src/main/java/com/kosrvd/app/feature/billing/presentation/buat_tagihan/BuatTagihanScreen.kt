@@ -210,6 +210,33 @@ private fun BuatTagihanContent(
                     }
                 }
 
+                // radio button choose penalty fee
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.is_use_penalty_fee),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    val dendaOptions = listOf(true, false)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        dendaOptions.forEach { text ->
+                            CustomRadioButtonV1(
+                                modifier = Modifier.weight(1f),
+                                text = if (text) stringResource(R.string.iya) else stringResource(R.string.no),
+                                selected = text == buatTagihanUiState.usePenaltyFee,
+                                onClick = {
+                                    buatTagihanActions(BuatTagihanActions.UpdateUsePenaltyFee(text))
+                                }
+                            )
+                        }
+                    }
+                }
+
                 // Choose Date for Period Bill
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -322,7 +349,7 @@ private fun BuatTagihanContent(
                             totalTagihan = buatTagihanUiState.totalBill,
                             sumDayPeriodeBill = buatTagihanUiState.sumDayPeriodeBill,
                             prorataDetail = buatTagihanUiState.prorataDetail,
-                            penaltyFee = false
+                            penaltyFee = buatTagihanUiState.usePenaltyFee
                         )
                     } else {
                         EmptyItemDataCard(

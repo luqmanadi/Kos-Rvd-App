@@ -98,6 +98,7 @@ object Constant {
     const val ACTIVE = "Aktif"
     const val NON_ACTIVE = "Tidak Aktif"
     const val MAINTENANCE_FEE: Long = 50000
+    const val PENALTY_FEE: Long = 50000
     const val YES = "Iya"
     const val NO = "Tidak"
     const val KOSONG = "Kosong"

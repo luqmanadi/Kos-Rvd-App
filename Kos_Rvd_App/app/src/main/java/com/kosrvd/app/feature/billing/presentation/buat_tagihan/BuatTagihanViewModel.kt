@@ -43,6 +43,7 @@ sealed interface BuatTagihanActions{
     data object TryAgain: BuatTagihanActions
     data class UpdatePeriod(val periodStart: Long, val periodEnd: Long, val periodString: String): BuatTagihanActions
     data class UpdateUseDiscount(val useDiscount: Boolean): BuatTagihanActions
+    data class UpdateUsePenaltyFee(val usePenaltyFee: Boolean): BuatTagihanActions
     data object ShowDateRangePickerDialog: BuatTagihanActions
     data object HideDateRangePickerDialog: BuatTagihanActions
 }
@@ -107,6 +108,7 @@ class BuatTagihanViewModel @Inject constructor(
             is BuatTagihanActions.UpdateUseDiscount -> updateUseDiscount(actions.useDiscount)
             BuatTagihanActions.HideDateRangePickerDialog -> hideDateRangePickerDialog()
             BuatTagihanActions.ShowDateRangePickerDialog -> showDateRangePickerDialog()
+            is BuatTagihanActions.UpdateUsePenaltyFee -> updateUsePenaltyFee(actions.usePenaltyFee)
         }
     }
 
@@ -143,7 +145,8 @@ class BuatTagihanViewModel @Inject constructor(
             periodStart = currentState.selectedPeriodStart,
             periodEnd = currentState.selectedPeriodEnd,
             useDiscount = currentState.useDiscount,
-            percentageDiscount = currentState.percentageDiscount
+            percentageDiscount = currentState.percentageDiscount,
+            usePenaltyFee = currentState.usePenaltyFee
         )
 
         val discount = if (!currentState.useDiscount) null else Diskon(
@@ -200,6 +203,11 @@ class BuatTagihanViewModel @Inject constructor(
         calculateLivePreview()
     }
 
+    private fun updateUsePenaltyFee(usePenaltyFee: Boolean) {
+        _state.update { it.copy(usePenaltyFee = usePenaltyFee) }
+        calculateLivePreview()
+    }
+
     private fun loadPenyewaan() {
         viewModelScope.launch {
             _state.update { it.copy(isButtonErrorLoading = true) }
@@ -241,6 +249,7 @@ class BuatTagihanViewModel @Inject constructor(
             val percentageDiscount = currentState.percentageDiscount
             val descriptionDiscount = currentState.descriptionDiscount
             val priceDiscount = currentState.priceDiscount
+            val isUsePenaltyFee = currentState.usePenaltyFee
 
             if (itemSelected == null) {
                 _state.update { it.copy(isButtonLoading = false) }
@@ -300,7 +309,8 @@ class BuatTagihanViewModel @Inject constructor(
                 diskon = diskon,
                 totalBill = totalBill,
                 sumDayPeriodeBill = sumDayPeriodeBill,
-                prorataDetail = prorataDetail
+                prorataDetail = prorataDetail,
+                usePenaltyFee = isUsePenaltyFee
             )
                 .onSuccess { result->
                     _state.update { it.copy(isButtonLoading = false) }

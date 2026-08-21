@@ -12,6 +12,7 @@ data class BuatTagihanUiState(
     val isButtonLoading: Boolean = false,
     val isShowContent: Boolean = false,
     val maintenanceFee: Boolean = false,
+    val usePenaltyFee: Boolean = false,
     val useDiscount: Boolean = false,
     val priceDiscount: Long = 0,
     val percentageDiscount: String = "",

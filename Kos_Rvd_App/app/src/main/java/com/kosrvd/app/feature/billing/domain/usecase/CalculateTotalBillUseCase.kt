@@ -14,6 +14,7 @@ class CalculateTotalBillUseCase @Inject constructor() {
         parkingFee: Long?,   // Harga Parkir Reguler
         electronics: List<AlatElektronik>, // List Elektronik Reguler
         maintenanceFee: Boolean,
+        usePenaltyFee: Boolean,
         periodStart: Long,
         periodEnd: Long,
         useDiscount: Boolean,
@@ -71,10 +72,17 @@ class CalculateTotalBillUseCase @Inject constructor() {
 
         // 5. Tambahkan Biaya Maintenance (Jika Ada)
         // Asumsi nilai Constant.MAINTENANCE_FEE adalah Long, misal 50000L
-        val finalBill = if (maintenanceFee) {
+        val billAfterMaintenanceFee = if (maintenanceFee) {
             billAfterDiscount + Constant.MAINTENANCE_FEE
         } else {
             billAfterDiscount
+        }
+
+        // 6. Tambahkan Biaya Denda (Jika Ada)
+        val finalBill = if (usePenaltyFee) {
+            billAfterMaintenanceFee + Constant.PENALTY_FEE
+        } else {
+            billAfterMaintenanceFee
         }
 
         // Return dalam bentuk Long (Dibulatkan agar tidak ada desimal)

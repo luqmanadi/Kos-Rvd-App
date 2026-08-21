@@ -244,6 +244,7 @@
     <string name="complete_the_following_data_to_create_a_new_bill">Lengkapi data berikut untuk membuat tagihan baru.</string>
     <string name="choose_room">Pilih Kamar</string>
     <string name="is_new_resident">Tambah Biaya Maintenance (Penghuni Baru) ?</string>
+    <string name="is_use_penalty_fee">Tambah Biaya Denda (Rp50.000)?</string>
     <string name="iya">Iya</string>
     <string name="select_a_tenant_first_to_view_this_information">Pilih penyewa dan periode dulu untuk melihat informasi ini</string>
     <string name="title_success_make_a_new_bill">Pembuatan Tagihan Berhasil!</string>

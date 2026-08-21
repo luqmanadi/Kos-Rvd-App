@@ -58,7 +58,7 @@ class DetailPenyewaanViewModel @Inject constructor(
         .onStart { loadDetailPenyewa() }
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(3000L),
+            started = SharingStarted.WhileSubscribed(1000L),
             initialValue = DetailPenyewaanUiState()
         )
 

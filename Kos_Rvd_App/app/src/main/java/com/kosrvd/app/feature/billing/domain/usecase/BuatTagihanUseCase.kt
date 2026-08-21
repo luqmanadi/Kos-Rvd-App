@@ -23,6 +23,7 @@ class BuatTagihanUseCase @Inject constructor(
     suspend operator fun invoke(
         item: Penyewaan,
         maintenanceFee: Boolean,
+        usePenaltyFee: Boolean,
         periodStart: Timestamp,
         periodEnd: Timestamp,
         diskon: Diskon? = null,
@@ -74,7 +75,7 @@ class BuatTagihanUseCase @Inject constructor(
             dateCreated = Timestamp.now(),
             sumDayPeriodeBill = sumDayPeriodeBill,
             prorataDetail = prorataDetail,
-            penaltyFee = false,
+            penaltyFee = usePenaltyFee,
             paymentMethod = null
         )
 
