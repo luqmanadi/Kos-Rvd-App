@@ -1,0 +1,12 @@
+{
+    "folder-color.pathColors": [
+        {
+            "folderPath": "firebase_admin_kos_rvd_app\\functions\\node_modules\\",
+            "color": "foldercolorizer.color_ffaf00"
+        },
+        {
+            "folderPath": "firebase_admin_kos_rvd_app\\functions\\test\\",
+            "color": "foldercolorizer.color_ffaf00"
+        }
+    ]
+}

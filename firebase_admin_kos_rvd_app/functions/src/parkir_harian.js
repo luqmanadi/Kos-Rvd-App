@@ -236,7 +236,7 @@ exports.onParkirHarianCreate =
                 totalCost: 0,
                 paymentStatus: "Tidak Berlaku",
                 completionDate: Timestamp.now(),
-                notes: "Pengajuan ditolak otomatis oleh sistem " +
+                notesRejected: "Pengajuan ditolak otomatis oleh sistem " +
                     "karena kuota zona parkir telah penuh.",
               });
 
