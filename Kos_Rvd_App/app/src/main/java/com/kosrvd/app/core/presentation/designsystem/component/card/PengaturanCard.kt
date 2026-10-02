@@ -1,4 +1,4 @@
-package com.kosrvd.app.feature.billing.presentation.components
+package com.kosrvd.app.core.presentation.designsystem.component.card
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,10 +12,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -25,8 +23,8 @@ import androidx.compose.ui.unit.sp
 import com.kosrvd.app.core.presentation.designsystem.theme.KosRvdAppTheme
 
 @Composable
-fun PengaturanTagihanCard(
-    modifier: Modifier = Modifier,
+fun PengaturanCard(
+    modifier: Modifier = Modifier.Companion,
     title: String,
     description: String,
     isActive: Boolean,
@@ -80,7 +78,7 @@ fun PengaturanTagihanCard(
 
 @Preview(showBackground = true)
 @Composable
-private fun PengaturanTagihanCardPreview() {
+private fun PengaturanCardPreview() {
     KosRvdAppTheme {
         var state1 by remember { mutableStateOf(false) }
         var state2 by remember { mutableStateOf(false) }
@@ -89,7 +87,7 @@ private fun PengaturanTagihanCardPreview() {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            PengaturanTagihanCard(
+            PengaturanCard(
                 title = "Pengingat Pembayaran Otomatis",
                 description = "Kirim pengingat otomatis setiap jam 09:00 WIB untuk tagihan yang belum lunas.",
                 isActive = state1,
@@ -97,7 +95,7 @@ private fun PengaturanTagihanCardPreview() {
                     state1 = state
                 }
             )
-            PengaturanTagihanCard(
+            PengaturanCard(
                 title = "Generate Tagihan Otomatis",
                 description = "Buat tagihan secara otomatis setiap tanggal 1 bulan baru untuk seluruh penghuni aktif.",
                 isActive = state2,

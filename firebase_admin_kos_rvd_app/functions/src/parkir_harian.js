@@ -24,16 +24,16 @@ exports.onParkirHarianMobilUpdate =
             // 1. Cek Penanda Perubahan Status (Flags)
             const isParkirSelesai =
                 dataBefore.parkingStatus === "Sedang Parkir" &&
-                dataAfter.parkingStatus === "Selesai";
+                dataAfter.parkingStatus === "Selesai Parkir";
 
             // Mengakomodasi penamaan status lunas ("Lunas" atau "Sudah Bayar")
-            const isLunas =
+            const isSudahBayar =
                 dataBefore.paymentStatus === "Belum Bayar" &&
                     dataAfter.paymentStatus === "Sudah Bayar";
 
             // Early Return: Jika tidak ada perubahan
             // status parkir maupun pembayaran
-            if (!isParkirSelesai && !isLunas) return null;
+            if (!isParkirSelesai && !isSudahBayar) return null;
 
             const db = getFirestore();
 
@@ -61,7 +61,7 @@ exports.onParkirHarianMobilUpdate =
             const totalCost = dataAfter.totalCost || 0;
             const formattedCost = totalCost.toLocaleString("id-ID");
 
-            if (isParkirSelesai && isLunas) {
+            if (isParkirSelesai && isSudahBayar) {
               // Skenario A: Langsung Keluar & Lunas di Tempat
               titleNotif = "Parkir Selesai & Pembayaran Diterima";
               contentNotif =
@@ -75,7 +75,7 @@ exports.onParkirHarianMobilUpdate =
                   `Mobil ${dataAfter.carName} (${dataAfter.numberPlate}) ` +
                   `telah selesai parkir. Total biaya: Rp${formattedCost}. ` +
                   `Silakan segera lakukan pembayaran.`;
-            } else if (isLunas) {
+            } else if (isSudahBayar) {
               // Skenario C: Konfirmasi Bayar Belakangan
               titleNotif = "Pembayaran Parkir Lunas";
               contentNotif =
