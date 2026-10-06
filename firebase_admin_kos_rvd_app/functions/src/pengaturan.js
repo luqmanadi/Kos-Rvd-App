@@ -575,7 +575,7 @@ exports.paymentParkingReminderScheduler =
         // 2. Query Transaksi Parkir:
         // parkingStatus == 'Selesai' && paymentStatus == 'Belum Bayar'
         const snapshot = await db.collection("parkirHarianMobil")
-            .where("parkingStatus", "==", "Selesai")
+            .where("parkingStatus", "==", "Selesai Parkir")
             .where("paymentStatus", "==", "Belum Bayar")
             .get();
 

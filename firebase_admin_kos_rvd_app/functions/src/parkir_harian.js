@@ -1,6 +1,7 @@
 const {
   onDocumentUpdated,
   onDocumentCreated,
+  onDocumentDeleted,
 } = require("firebase-functions/v2/firestore");
 const {info, error} = require("firebase-functions/logger");
 const utils = require("./utils");
@@ -104,7 +105,7 @@ exports.onParkirHarianMobilUpdate =
           }
         });
 
-exports.onParkirHarianCreate =
+exports.onParkirHarianMobilCreate =
     onDocumentCreated("parkirHarianMobil/{parkirHarianMobilId}",
         async (event) => {
           try {
@@ -262,3 +263,39 @@ exports.onParkirHarianCreate =
           }
           return null;
         });
+
+exports.onParkirHarianMobilDelete = onDocumentDeleted(
+    "parkirHarianMobil/{parkirHarianMobilId}",
+    async (event) => {
+      try {
+        if (!event.data) return null;
+
+        const parkirHarianMobilId = event.params["parkirHarianMobilId"];
+
+        const db = getFirestore();
+        const allPromises = [];
+
+        // Hapus Notifikasi Terkait Parkir Harian
+        const notifSnapshot = await db
+            .collection("notifikasi")
+            .where("idDetailReferensi", "==", parkirHarianMobilId)
+            .get();
+
+        if (!notifSnapshot.empty) {
+          const batch = db.batch();
+          notifSnapshot.docs.forEach((doc) => {
+            batch.delete(doc.ref);
+          });
+          allPromises.push(batch.commit());
+        }
+
+        // Eksekusi semua secara paralel
+        await Promise.all(allPromises);
+        info(`Parkir Harian ${parkirHarianMobilId} deleted. Cleanup complete.`);
+      } catch (e) {
+        error(`GAGAL Proses Delete Parkir Harian: `+
+          `${event.params["parkirHarianMobilId"]}`, e);
+      }
+      return null;
+    },
+);
