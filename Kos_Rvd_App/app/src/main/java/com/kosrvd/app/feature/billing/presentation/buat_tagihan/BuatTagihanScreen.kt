@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
@@ -82,12 +83,15 @@ fun BuatTagihanScreen(
     ) { innerPadding ->
         when {
             buatTagihanUiState.loadError != null -> {
-                ErrorCard(
-                    modifier = Modifier.padding(innerPadding),
-                    message = buatTagihanUiState.loadError,
-                    onRetry = { buatTagihanActions(BuatTagihanActions.TryAgain) },
-                    isLoadingButton = buatTagihanUiState.isButtonErrorLoading
-                )
+                val scrollState = rememberScrollState()
+                Box(Modifier.fillMaxSize().padding(innerPadding)){
+                    ErrorCard(
+                        modifier = Modifier.verticalScroll(scrollState).align(Alignment.Center),
+                        message = buatTagihanUiState.loadError,
+                        onRetry = { buatTagihanActions(BuatTagihanActions.TryAgain) },
+                        isLoadingButton = buatTagihanUiState.isButtonErrorLoading
+                    )
+                }
             }
 
             else -> {
@@ -425,7 +429,7 @@ private fun BuatTagihanScreenPreview() {
             isButtonLoading = true,
             maintenanceFee = false,
             itemSelected = null,
-            loadError = null,
+            loadError = "error",
             listPenyewaan = emptyList(),
             showDialogDatePickerRange = false,
             useDiscount = false

@@ -16,10 +16,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.DoorFront
@@ -125,11 +128,14 @@ fun DashboardScreen(
             LoadingDashboard(modifier = Modifier)
         }
         dashboardUiState.loadError != null -> {
-            ErrorCard(
-                message = dashboardUiState.loadError,
-                onRetry = { dashboardActions(DashboardActions.TryAgain) },
-                modifier = Modifier
-            )
+            val scrollState = rememberScrollState()
+            Box(Modifier.fillMaxSize()) {
+                ErrorCard(
+                    message = dashboardUiState.loadError,
+                    onRetry = { dashboardActions(DashboardActions.TryAgain) },
+                    modifier = Modifier.verticalScroll(scrollState).align(Alignment.Center)
+                )
+            }
         }
         else -> {
             ContentDashboard(
@@ -335,7 +341,7 @@ private fun MenuDashboardPenghuniSection(
     navigateToPenghuni: () -> Unit,
     navigateToPengumuman: () -> Unit
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         MenuDashboardLargeCard(
             onClick = navigateToPenghuni,
             modifier = Modifier.weight(1f),
@@ -447,7 +453,7 @@ private fun DashboardScreenPreview() {
         )
         val dashboardUiState = DashboardUiState(
             isLoading = false,
-            loadError = null,
+            loadError = "eifhiehf",
             penghuniDashboardUi = penghuniDashboardUi,
             adminDashboardUi = null
         )

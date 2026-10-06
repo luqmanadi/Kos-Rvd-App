@@ -47,7 +47,7 @@ fun MenuDashboardLargeCard(
         )
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 10.dp).align(Alignment.CenterHorizontally),
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 5.dp).align(Alignment.CenterHorizontally),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -70,7 +70,7 @@ fun MenuDashboardLargeCard(
 @Composable
 private fun MenuDashboardLargeCardPreview() {
     KosRvdAppTheme {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(15.dp)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(15.dp)) {
             MenuDashboardLargeCard(
                 modifier = Modifier.weight(1f),
                 title = "Daftar Penghuni",

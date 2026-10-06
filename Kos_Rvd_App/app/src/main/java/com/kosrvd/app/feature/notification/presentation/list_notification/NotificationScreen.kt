@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,11 +46,14 @@ fun NotificationScreen(
                 LoadingNotificationScreen(modifier = Modifier.padding(innerPadding))
             }
             notificationUiState.loadError != null -> {
-                ErrorCard(
-                    modifier = Modifier.padding(innerPadding),
-                    message = notificationUiState.loadError,
-                    onRetry = { notificationActions(NotificationActions.TryAgain) }
-                )
+                val scrollState = rememberScrollState()
+                Box(Modifier.padding(innerPadding).fillMaxSize()){
+                    ErrorCard(
+                        modifier = Modifier.verticalScroll(scrollState).align(Alignment.Center),
+                        message = notificationUiState.loadError,
+                        onRetry = { notificationActions(NotificationActions.TryAgain) }
+                    )
+                }
             }
             notificationUiState.listNotification.isNotEmpty() -> {
                 NotificationMainContent(
@@ -59,11 +65,14 @@ fun NotificationScreen(
                 )
             }
             else -> {
-                DataEmptyCard(
-                    modifier = Modifier.padding(innerPadding),
-                    title = stringResource(R.string.no_data_notif),
-                    image = painterResource(R.drawable.ic_empty_data_notification)
-                )
+                val scrollState = rememberScrollState()
+                Box(Modifier.padding(innerPadding).fillMaxSize()){
+                    DataEmptyCard(
+                        modifier = Modifier.verticalScroll(scrollState).align(Alignment.Center),
+                        title = stringResource(R.string.no_data_notif),
+                        image = painterResource(R.drawable.ic_empty_data_notification)
+                    )
+                }
             }
         }
     }

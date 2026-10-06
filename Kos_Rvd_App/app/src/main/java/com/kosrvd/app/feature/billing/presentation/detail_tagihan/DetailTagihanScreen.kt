@@ -125,11 +125,14 @@ fun DetailTagihanScreen(
             }
 
             detailTagihanUiState.loadError != null -> {
-                ErrorCard(
-                    modifier = Modifier.padding(innerPadding),
-                    message = detailTagihanUiState.loadError,
-                    onRetry = { detailTagihanActions(DetailTagihanActions.TryAgain) }
-                )
+                val scrollState = rememberScrollState()
+                Box(Modifier.fillMaxSize().padding(innerPadding)){
+                    ErrorCard(
+                        modifier = Modifier.verticalScroll(scrollState).align(Alignment.Center),
+                        message = detailTagihanUiState.loadError,
+                        onRetry = { detailTagihanActions(DetailTagihanActions.TryAgain) }
+                    )
+                }
             }
 
             detailTagihanUiState.detailTagihanUi != null -> {
@@ -558,8 +561,8 @@ private fun DetailTagihanScreenPreview() {
     )
     val detailTagihanUiState = DetailTagihanUiState(
         isLoading = false,
-        detailTagihanUi = detailTagihanUi,
-        loadError = null,
+        detailTagihanUi = null,
+        loadError = "eef",
         isButtonKirimOrBayarLoading = false,
         isButtonHapusLoading = false,
         isButtonVerifikasiLoading = false,

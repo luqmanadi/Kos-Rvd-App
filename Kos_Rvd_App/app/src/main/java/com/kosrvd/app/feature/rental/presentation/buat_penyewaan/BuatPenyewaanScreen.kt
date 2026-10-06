@@ -274,8 +274,9 @@ private fun StepOneSelectKamar(
                 ListKamarLoading()
             }
             buatPenyewaanUiState.loadKamarError != null -> {
+                val scrollState = rememberScrollState()
                 ErrorCard(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).verticalScroll(scrollState),
                     message = buatPenyewaanUiState.loadKamarError,
                     onRetry = { buatPenyewaanActions(BuatPenyewaanActions.TryAgain) }
                 )
@@ -933,13 +934,14 @@ private fun BuatPenyewaanScreenPreview() {
 
         // Mock UiState diset ke halaman konfirmasi (Step 5)
         val mockUiState = BuatPenyewaanUiState(
+            loadKamarError = "efefef",
             isListKamarLoading = false,
             listKamar = listOf(mockKamar),
             selectedKamar = mockKamar,
             listPenghuni = listOf(null, mockAccount),
             selectedPenghuniPertama = mockAccount,
             listNamePenghuni = listOf("Aditya Pratama"),
-            currentPage = 5,
+            currentPage = 1,
             isButtonSubmitLoading = false,
             listAlatElektronik = listOf(
                 AlatElektronik("Magicom", 0L, Constant.ORIGIN_KAMAR_DEFAULT),

@@ -6,6 +6,7 @@ import com.kosrvd.app.core.domain.models.Otomatisasi
 fun OtomatisasiDto.toOtomatisasi(): Otomatisasi {
     return Otomatisasi(
         useAutoReminder = this.useAutoReminder,
-        useGenerateOtomatis = this.useGenerateOtomatis
+        useGenerateOtomatis = this.useGenerateOtomatis,
+        useAutoReminderPayParking = this.useAutoReminderPayParking
     )
 }

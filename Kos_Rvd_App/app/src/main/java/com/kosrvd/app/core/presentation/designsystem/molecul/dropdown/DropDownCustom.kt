@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -39,9 +41,15 @@ fun <T> DropDownCustomV1(
     items: List<T?>,
     selectedItem: T?,
     onItemSelected: (T?) -> Unit,
-    itemToString: (T?) -> String,
+    itemToString: @Composable (T?) -> String,
     @StringRes textNoData: Int,
-    itemEnabled: (T?) -> Boolean = { true }
+    itemEnabled: (T?) -> Boolean = { true },
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    colors: TextFieldColors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(
+        focusedContainerColor = containerColor,
+        unfocusedContainerColor = containerColor,
+        disabledContainerColor = containerColor
+    )
 ) {
     // State untuk mengontrol apakah menu dropdown sedang ditampilkan atau tidak
     var isExpanded by remember { mutableStateOf(false) }
@@ -69,8 +77,8 @@ fun <T> DropDownCustomV1(
                 // Ikon panah yang akan berubah sesuai state expanded
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = isExpanded)
             },
-            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-            shape = RoundedCornerShape(10.dp),
+            colors = colors,
+            shape = RoundedCornerShape(12.dp),
         )
 
         // Menu yang akan muncul di bawah TextField
@@ -81,25 +89,25 @@ fun <T> DropDownCustomV1(
             } // Menutup menu saat area di luar diklik
         ) {
             // Membuat item untuk setiap string dalam 'items'
-            if(items.isNotEmpty()){
+            if (items.isNotEmpty()) {
                 items.forEach { item ->
                     val isEnabled = item == null || itemEnabled(item)
                     DropdownMenuItem(
                         enabled = isEnabled,
                         modifier = Modifier.background(color = if (selectedItem == item) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceContainer),
                         trailingIcon = {
-                            if (item == selectedItem){
+                            if (item == selectedItem) {
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = null,
                                 )
                             }
                         },
-                        text = { 
+                        text = {
                             Text(
                                 text = itemToString(item),
                                 color = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                            ) 
+                            )
                         },
                         onClick = {
                             onItemSelected(item) // Memanggil callback saat item dipilih

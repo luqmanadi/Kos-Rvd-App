@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -95,6 +96,7 @@ fun RootNavGraph(
     isAuthenticationRequired: Boolean,
     mainViewModel: MainViewModel
 ) {
+    val localContext = LocalContext.current
     val startDestination = if (isAuthenticationRequired) {
         NavigationGraph.MainGraph
     } else {
@@ -145,7 +147,7 @@ fun RootNavGraph(
         pengumumanGraph(navController = navController)
         penyewaanGraph(navController = navController)
         akunPenggunaGraph(navController = navController)
-        parkirHarianMobilGraph(navController = navController)
+        parkirHarianMobilGraph(navController = navController, context = localContext)
         kamarGraph(navController = navController)
 
         composable<NavigationScreen.DetailTagihan> {

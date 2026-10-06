@@ -94,4 +94,16 @@ object ErrorMessages {
     const val ZONA_PARKIRAN_TERPAKAI = "Nama Zona Parkir sudah terpakai"
     const val ZONA_PARKIRAN_DIPAKAI_TIDAK_BISA_DIHAPUS = "Zona Parkiran ini dipakai parkir harian, maka dari itu tidak dapat dihapus"
 
+    // Parkir
+    const val LOCATION_PERMISSION_DENIED = "Izin lokasi diperlukan untuk melakukan parkir harian"
+
+    const val LOCATION_SERVICE_DISABLED = "GPS belum aktif. Aktifkan lokasi untuk melanjutkan"
+    const val LOCATION_PERMISSION_AND_GPS_DISABLED = "Izin lokasi dan GPS diperlukan untuk melakukan parkir harian"
+
+    const val LOCATION_UNAVAILABLE = "Lokasi tidak tersedia. Coba lagi"
+
+    const val LOCATION_UNKNOWN_ERROR = "Gagal mendapatkan lokasi"
+    const val LOCATION_OUTSIDE_RADIUS = "Lokasi berada di luar radius"
+    const val LOCATION_ACCURACY_TOO_LOW = "Akurasi Lokasi terlalu rendah"
+
 }

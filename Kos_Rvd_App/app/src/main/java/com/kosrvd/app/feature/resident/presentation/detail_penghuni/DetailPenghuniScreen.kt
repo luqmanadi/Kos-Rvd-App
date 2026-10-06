@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
@@ -58,11 +60,14 @@ fun DetailPenghuniScreen(
                 )
             }
             detailPenghuniUiState.loadError != null -> {
-                ErrorCard(
-                    modifier = Modifier.padding(innerPadding),
-                    message = detailPenghuniUiState.loadError,
-                    onRetry = { detailPenghuniAction(DetailPenghuniActions.TryAgain(idPenghuni)) }
-                )
+                val scrollState = rememberScrollState()
+                Box(Modifier.fillMaxSize().padding(innerPadding)){
+                    ErrorCard(
+                        modifier = Modifier.verticalScroll(scrollState).align(Alignment.Center),
+                        message = detailPenghuniUiState.loadError,
+                        onRetry = { detailPenghuniAction(DetailPenghuniActions.TryAgain(idPenghuni)) }
+                    )
+                }
             }
             else -> {
                 MainContent(
@@ -148,11 +153,14 @@ private fun MainContent(
     dataPenghuni: DetailPenghuniUi? = null
 ) {
     if (dataPenghuni == null){
-        DataEmptyCard(
-            modifier = modifier,
-            title = "Data Penghuni Tidak Ditemukan",
-            image = painterResource(R.drawable.ic_empty_data)
-        )
+        val scrollState = rememberScrollState()
+        Box(modifier.fillMaxSize()){
+            DataEmptyCard(
+                modifier = modifier.verticalScroll(scrollState).align(Alignment.Center),
+                title = "Data Penghuni Tidak Ditemukan",
+                image = painterResource(R.drawable.ic_empty_data)
+            )
+        }
     } else {
         DetailPenghuniContent(
             modifier = modifier,

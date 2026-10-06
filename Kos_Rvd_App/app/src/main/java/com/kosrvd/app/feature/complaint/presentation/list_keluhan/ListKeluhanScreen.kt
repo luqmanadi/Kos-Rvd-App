@@ -13,7 +13,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
@@ -135,7 +137,9 @@ private fun TabContent(
         }
 
         tabState.loadError != null -> {
+            val scrollState = rememberScrollState()
             ErrorCard(
+                modifier = Modifier.verticalScroll(scrollState),
                 message = tabState.loadError,
                 onRetry = { listKeluhanAction(ListKeluhanActions.TryAgain) }
             )
@@ -151,7 +155,9 @@ private fun TabContent(
         }
 
         else -> {
+            val scrollState = rememberScrollState()
             DataEmptyCard(
+                modifier = Modifier.verticalScroll(scrollState),
                 image = when (selectedTab) {
                     0 -> painterResource(R.drawable.ic_complaint_waiting_confirmation)
                     1 -> painterResource(R.drawable.ic_complaint_process)

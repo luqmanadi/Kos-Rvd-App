@@ -115,6 +115,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.exifinterface)
+    implementation(libs.androidx.material3)
     implementation(libs.androidx.ui.graphics)
 
     // unit test & ui test
@@ -200,4 +201,7 @@ dependencies {
 
     // Data Store
     implementation(libs.androidx.datastore.preferences)
+
+    // location dependensi
+    implementation(libs.play.services.location)
 }

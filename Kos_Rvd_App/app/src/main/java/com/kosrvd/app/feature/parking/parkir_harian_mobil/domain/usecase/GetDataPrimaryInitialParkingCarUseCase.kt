@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
-class GetCheckInOrCatatParkirHarianMobilContextUseCase @Inject constructor(
+class GetDataPrimaryInitialParkingCarUseCase @Inject constructor(
     private val sessionStorage: SessionStorage,
     private val zonaParkiranMobilRepository: ZonaParkiranMobilRepository,
     private val accountRepository: AccountRepository
@@ -53,7 +53,7 @@ class GetCheckInOrCatatParkirHarianMobilContextUseCase @Inject constructor(
             zonaParkiranMobilRepository.getZonaParkirStream().collect { result->
                 result.onSuccess {data ->
                     val context = CheckInOrCatatParkirHarianMobilContext(
-                        role = Role.ADMIN,
+                        role = Role.PENGHUNI,
                         zonaParkiran = data,
                         infoPenghuni = accountPenghuni.toInfoPenghuniParking(),
                         listPenghuni = emptyList()
@@ -71,6 +71,8 @@ class GetCheckInOrCatatParkirHarianMobilContextUseCase @Inject constructor(
             val listPenghuni = accountRepository.getAllAccountWithRolePenghuniStatusIsAktifForAdmin().getOrElse {
                 emit(Result.Error(it))
                 return@flow
+            }.filter {
+                it.dataPenghuni?.numberRoom != null
             }.map { it.toInfoPenghuniParking() }
 
             zonaParkiranMobilRepository.getZonaParkirStream().collect { result ->

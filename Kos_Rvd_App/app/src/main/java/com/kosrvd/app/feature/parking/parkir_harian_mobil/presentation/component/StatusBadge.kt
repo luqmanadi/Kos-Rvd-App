@@ -16,18 +16,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kosrvd.app.core.data.constant.Constant
 
 @Composable
-fun StatusBadgeParking(
+fun StatusBadge(
     text: String,
-    backgroundColor: Color,
-    textColor: Color,
-    modifier: Modifier = Modifier
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    fontWeight: FontWeight = FontWeight.Normal,
+    style: TextStyle = MaterialTheme.typography.labelLarge
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = backgroundColor,
+        color = containerColor,
         modifier = modifier
     ) {
         Row(
@@ -39,13 +44,78 @@ fun StatusBadgeParking(
                 modifier = Modifier
                     .size(8.dp)
                     .clip(CircleShape)
-                    .background(textColor)
+                    .background(contentColor)
             )
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelLarge,
-                color = textColor
+                style = style,
+                color = contentColor,
+                fontWeight = fontWeight
             )
         }
+    }
+}
+
+@Composable
+fun ParkingStatusBadge(
+    modifier: Modifier = Modifier,
+    status: String,
+    fontWeight: FontWeight = FontWeight.Normal,
+    style: TextStyle = MaterialTheme.typography.labelLarge,
+) {
+    val (text, containerColor, contentColor) = when (status) {
+        Constant.SEDANG_PARKIR -> Triple("Sedang Parkir", Color(0xFFFFF3CD), Color(0xFFB76E00)) // Kuning/Oranye Soft
+        Constant.SELESAI_PARKIR -> Triple("Selesai Parkir", Color(0xFFEFF5F6), Color(0xFF4A4A4A)) // Abu-abu Soft
+        Constant.DITOLAK -> Triple("Ditolak", Color(0xFFFCE8E6), Color(0xFFC5221F)) // Merah Soft
+        else -> Triple(status, Color.LightGray, Color.DarkGray)
+    }
+
+    StatusBadge(
+        text = text,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        style = style,
+        modifier = modifier,
+        fontWeight = fontWeight
+    )
+}
+
+@Composable
+fun PaymentStatusBadge(
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.labelLarge,
+    status: String,
+    fontWeight: FontWeight = FontWeight.Normal
+) {
+    val (text, containerColor, contentColor) = when (status) {
+        Constant.BELUM_BAYAR -> Triple("Belum Bayar", Color(0xFFFCE8E6), Color(0xFFC5221F)) // Merah Soft
+        Constant.SUDAH_BAYAR -> Triple("Sudah Bayar", Color(0xEFE6F4EA), Color(0xFF137333)) // Hijau Soft
+        Constant.TIDAK_BERLAKU -> Triple("Tidak Berlaku", Color(0xFFEFF5F6), Color(0xFF5F6368)) // Abu Soft
+        else -> Triple(status, Color.LightGray, Color.DarkGray)
+    }
+
+    StatusBadge(
+        text = text,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        modifier = modifier,
+        style = style,
+        fontWeight = fontWeight
+    )
+}
+
+
+@Composable
+fun StatusBadgeRow(
+    parkingStatus: String,
+    paymentStatus: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        ParkingStatusBadge(status = parkingStatus)
+        PaymentStatusBadge(status = paymentStatus)
     }
 }

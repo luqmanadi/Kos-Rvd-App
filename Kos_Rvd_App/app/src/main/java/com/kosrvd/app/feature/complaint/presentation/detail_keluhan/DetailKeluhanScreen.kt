@@ -22,10 +22,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
@@ -38,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -60,16 +63,17 @@ import com.kosrvd.app.core.presentation.designsystem.component.dialog.GeneralDia
 import com.kosrvd.app.core.presentation.designsystem.component.text.CustomToastHost
 import com.kosrvd.app.core.presentation.designsystem.component.text.RequiredLabelText
 import com.kosrvd.app.core.presentation.designsystem.component.textfield.GeneralTextField
-import com.kosrvd.app.core.presentation.designsystem.theme.KosRvdAppTheme
-import com.kosrvd.app.core.presentation.utils.shimmerEffect
 import com.kosrvd.app.core.presentation.designsystem.organism.card.BuktiFotoCard
 import com.kosrvd.app.core.presentation.designsystem.organism.card.InfoTanggalKeluhanCard
-import com.kosrvd.app.feature.complaint.presentation.models.DetailKeluhanUi
+import com.kosrvd.app.core.presentation.designsystem.theme.KosRvdAppTheme
+import com.kosrvd.app.core.presentation.utils.shimmerEffect
 import com.kosrvd.app.feature.complaint.presentation.component.InformasiLaporanKeluhanCard
 import com.kosrvd.app.feature.complaint.presentation.component.TanggapanKeluhanCard
+import com.kosrvd.app.feature.complaint.presentation.models.DetailKeluhanUi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun DetailKeluhanScreen(
@@ -108,11 +112,15 @@ fun DetailKeluhanScreen(
                 LoadingDetailContent(Modifier.padding(innerPadding))
             }
             detailKeluhanUiState.loadError != null -> {
-                ErrorCard(
-                    modifier = Modifier.padding(innerPadding),
-                    message = detailKeluhanUiState.loadError,
-                    onRetry = { detailKeluhanActions(DetailKeluhanActions.TryAgain(idKeluhan)) }
-                )
+                val scrollState = rememberScrollState()
+                Box(Modifier.padding(innerPadding).fillMaxSize()){
+                    ErrorCard(
+                        modifier = Modifier.verticalScroll(scrollState).align(Alignment.Center),
+                        message = detailKeluhanUiState.loadError,
+                        onRetry = { detailKeluhanActions(DetailKeluhanActions.TryAgain(idKeluhan)) }
+                    )
+
+                }
             }
             detailKeluhanUiState.detailKeluhanUi != null -> {
                 DetailKeluhanContent(
@@ -230,7 +238,7 @@ private fun DetailKeluhanContent(
     ) {
         if (detailKeluhanUiState.isResponseError){
             listState.animateScrollToItem(8)
-            delay(400)
+            delay(400.milliseconds)
             tanggapanRequester.bringIntoView()
             tanggapanFocus.requestFocus()
         }
@@ -309,7 +317,7 @@ private fun DetailKeluhanContent(
                             .onFocusEvent { focusState ->
                                 if (focusState.isFocused) {
                                     coroutineScope.launch {
-                                        delay(500)
+                                        delay(500.milliseconds)
                                         tanggapanRequester.bringIntoView()
                                     }
                                 }
@@ -501,8 +509,8 @@ private fun DetailKeluhanScreenPreview() {
             idKeluhan = "gorkgo",
             detailKeluhanUiState = DetailKeluhanUiState(
                 isLoading = false,
-                detailKeluhanUi = detailKeluhanUi,
-                loadError = null,
+                detailKeluhanUi = null,
+                loadError = "efef",
                 role = Role.ADMIN,
             ),
             detailKeluhanActions = {  },

@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -29,7 +30,7 @@ import com.kosrvd.app.core.presentation.designsystem.component.appbar.TopBarCent
 import com.kosrvd.app.core.presentation.designsystem.component.card.ErrorCard
 import com.kosrvd.app.core.presentation.designsystem.component.text.CustomToastHost
 import com.kosrvd.app.core.presentation.utils.shimmerEffect
-import com.kosrvd.app.feature.billing.presentation.components.PengaturanTagihanCard
+import com.kosrvd.app.core.presentation.designsystem.component.card.PengaturanCard
 
 @Composable
 fun PengaturanTagihanScreen(
@@ -60,7 +61,9 @@ fun PengaturanTagihanScreen(
                 }
 
                 pengaturanTagihanUiState.errorMessage != null -> {
+                    val scrollState = rememberScrollState()
                     ErrorCard(
+                        modifier = Modifier.verticalScroll(scrollState).align(Alignment.Center),
                         message = pengaturanTagihanUiState.errorMessage,
                         onRetry = { pengaturanTagihanActions(PengaturanTagihanActions.TryAgain) },
                     )
@@ -104,7 +107,7 @@ private fun PengaturanTagihanContent(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
-        PengaturanTagihanCard(
+        PengaturanCard(
             title = stringResource(R.string.title_pengaturan_tagihan_1),
             description = stringResource(R.string.description_pengaturan_tagihan_1),
             isActive = pengaturanTagihanUiState.useAutoReminder,
@@ -113,7 +116,7 @@ private fun PengaturanTagihanContent(
                 pengaturanTagihanActions(PengaturanTagihanActions.UpdateSwitchUseAutoReminder(state))
             }
         )
-        PengaturanTagihanCard(
+        PengaturanCard(
             title = stringResource(R.string.title_pengaturan_tagihan_2),
             description = stringResource(R.string.description_pengaturan_tagihan_2),
             isActive = pengaturanTagihanUiState.useGenerateOtomatis,
@@ -132,7 +135,7 @@ private fun PengaturanTagihanContent(
 @Composable
 private fun PengaturanTagihanLoading() {
     Column(
-        Modifier.fillMaxSize(),
+        Modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
         Box(

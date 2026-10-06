@@ -34,6 +34,15 @@
     <string name="no_history_data_account">Belum ada data daftar akun pada aplikasi RVD</string>
     <string name="no_data_using_parking_car_per_monthly">Belum ada data pemakai parkiran mobil bulanan</string>
     <string name="no_data_using_parking_car_per_daily">Belum ada data pemakai parkiran mobil harian</string>
+    <string name="title_no_data_all_parking">Belum Ada Data Semua Catatan Parkir</string>
+    <string name="title_no_data_parking_active">Tidak ada data parkir harian yang sedang parkir</string>
+    <string name="title_no_data_parking_completed">Tidak ada data parkir harian yang selesai</string>
+    <string name="title_no_data_paid_parking">Tidak ada data parkir harian yang sudah bayar</string>
+    <string name="title_no_data_unpaid_parking">Tidak ada data parkir harian yang belum bayar</string>
+    <string name="title_no_data_rejected_parking">Tidak ada data parkir harian yang ditolak</string>
+    <string name="title_no_data_parking_penghuni">Tidak Ada Parkir Aktif</string>
+    <string name="subtitle_no_data_parking_admin">Saat ini belum ada penghuni yang melakukan parkir harian atau pencatatan manual.</string>
+    <string name="subtitle_no_data_parking_penghuni">Anda sedang tidak memarkirkan mobil di area kos RVD saat ini. Riwayat parkir Anda juga akan tampil di halaman ini.</string>
     <string name="no_data_using_electronic_tools">Belum ada data pemakai alat elektronik</string>
     <string name="no_data_use_tools">Tidak ada data pemakaian alat</string>
     <string name="no_data_parking_zone">Belum ada data zona parkiran mobil</string>
@@ -101,6 +110,7 @@
     <string name="month_with_a_colon">Bulan :</string>
     <string name="period_with_a_color">Periode :</string>
     <string name="residents">Penghuni</string>
+    <string name="data_resident">Data Penghuni</string>
     <string name="status">Status</string>
     <string name="cost_breakdown">Rincian Biaya</string>
     <string name="room_rental">Sewa Kamar</string>
@@ -122,6 +132,13 @@
     <string name="pay">Bayar</string>
     <string name="change">Ganti</string>
     <string name="look">Lihat</string>
+    <string name="text_description_footer_active_parking">Klik card ini untuk melihat petunjuk pembayaran &amp; selesai parkir ></string>
+    <string name="header_text_active_parking">Parkir Aktif Saat Ini</string>
+    <string name="history_parking_previously">Riwayat Parkir Sebelumnya</string>
+    <string name="check_in_parking">Mulai Parkir Harian</string>
+    <string name="title_top_bar_list_parking_penghuni">Parkir Harian Saya</string>
+    <string name="title_top_bar_list_parking_admin">Daftar Parkir Harian</string>
+    <string name="note_parking_manually">Catat Parkir Manual</string>
     <string name="amount_paid_with_a_colon">Jumlah Dibayar :</string>
     <string name="amount_bill_with_a_colon">Jumlah Tagihan :</string>
     <string name="description_payment_success">Mohon tunggu hingga pembayaran Anda selesai diverifikasi oleh pengelola kos.</string>
@@ -246,6 +263,7 @@
     <string name="is_new_resident">Tambah Biaya Maintenance (Penghuni Baru) ?</string>
     <string name="is_use_penalty_fee">Tambah Biaya Denda (Rp50.000)?</string>
     <string name="iya">Iya</string>
+    <string name="please_selected_resident_parking_car">Silakan pilih penghuni yang akan parkir mobil</string>
     <string name="select_a_tenant_first_to_view_this_information">Pilih penyewa dan periode dulu untuk melihat informasi ini</string>
     <string name="title_success_make_a_new_bill">Pembuatan Tagihan Berhasil!</string>
     <string name="description_success_make_a_new_bill">Tagihan baru telah dibuat dan notifikasi telah dikirim ke akun penghuni.</string>
@@ -472,15 +490,21 @@
     <string name="quota_format">%1$d Kuota</string>
     <string name="mobil_format">%1$d Mobil</string>
     <string name="slot_dipakai_tamu">%1$d Slot Dipakai Tamu</string>
+    <string name="jumlah_lahan_tersedia">%1$d Lahan Tersedia</string>
     <string name="slot_format">%1$d Slot</string>
     <string name="sisa_slot_format">Sisa %1$d dari %2$d Slot</string>
     <string name="persen_terisi_format">%1$d%% Terisi</string>
+    <string name="title_slot_kos_tersedia">Slot Kos Tersedia</string>
+    <string name="title_slot_kos_penuh">Slot Kos Penuh</string>
     <string name="title_card_slot_usage_foreign">Pengalihan Slot Kos untuk Tamu Homestay</string>
     <string name="description_card_slot_usage_foreign">Gunakan tombol ini jika area Homestay/Paviliun penuh dan tamu memarkir mobil di slot Kos.</string>
     <string name="save_change_slot_foreign">Simpan Perubahan Slot Tamu</string>
+    <string name="save_parking_car">Simpan Pencatatan Parkir</string>
+    <string name="confirm_start_parking">Konfirmasi Mulai Parkir</string>
     <string name="title_card_cost_and_capacity_parking">Rincian Tarif &amp; Kapasitas Parkir</string>
     <string name="capacity_parking">Kapasitas Parkir Kos</string>
     <string name="edit_cost_parking">Edit Tarif Parkir Kos</string>
+    <string name="cost_parking">Tarif Parkir</string>
     <string name="change_save_with_quotation_mark">Simpan Perubahan?</string>
     <string name="change_save">Simpan Perubahan</string>
     <string name="description_dialog_confirm_change_slot_foreign">Apakah Anda yakin ingin menyimpan perubahan jumlah slot tamu homestay ini? Perubahan akan langsung memperbarui sisa slot parkir tersedia.</string>
@@ -495,6 +519,109 @@
     <string name="description_dialog_confirmation_delete_usage_parking_daily">Apakah Anda yakin ingin menghapus Pemakai Parkiran Mobil ini?</string>
     <string name="title_dialog_confirmation_lease_end_usage_parking_daily">Konfirmasi Batalkan Pemakaian Parkiran</string>
     <string name="description_dialog_confirmation_lease_end_usage_parking_daily">Apakah Anda yakin ingin membatalkan pesanan pemakaian parkiran mobil ini?</string>
+
+    <!-- Dialog Konfirmasi Parkir Harian -->
+    <string name="title_dialog_keluarkan_mobil">Keluarkan Mobil Sekarang?</string>
+    <string name="desc_dialog_keluarkan_mobil">Apakah Anda yakin ingin menyelesaikan waktu parkir untuk kendaraan ini?</string>
+    <string name="bullet_keluarkan_mobil_1_prefix">Status tagihan tetap </string>
+    <string name="bullet_keluarkan_mobil_1_highlight">Belum Bayar</string>
+    <string name="bullet_keluarkan_mobil_1_suffix"> (%1$s) dan dapat dibayar nanti.</string>
+    <string name="confirm_keluarkan_mobil">Ya, Keluarkan</string>
+
+    <string name="title_dialog_konfirmasi_sudah_bayar">Konfirmasi Sudah Bayar?</string>
+    <string name="desc_dialog_konfirmasi_sudah_bayar_sedang_parkir">Apakah Anda yakin ingin menyelesaikan pembayaran dan pemakaian parkir untuk kendaraan ini?</string>
+    <string name="desc_dialog_konfirmasi_sudah_bayar_selesai_parkir">Apakah Anda yakin ingin menyelesaikan pembayaran parkir untuk kendaraan ini?</string>
+    <string name="bullet_konfirmasi_sudah_bayar_1_prefix">Status pembayaran berubah menjadi </string>
+    <string name="bullet_konfirmasi_sudah_bayar_1_highlight">Sudah Bayar</string>
+    <string name="bullet_konfirmasi_sudah_bayar_1_suffix"> (%1$s).</string>
+    <string name="confirm_sudah_bayar">Ya, Sudah</string>
+
+    <string name="bullet_common_2_prefix">Status parkir beralih ke </string>
+    <string name="bullet_common_2_highlight">Selesai Parkir</string>
+    <string name="bullet_common_2_suffix"> dan waktu keluar dicatat otomatis.</string>
+    <string name="bullet_common_3_prefix">Kapasitas kos otomatis bertambah (</string>
+    <string name="bullet_common_3_highlight">+1 Slot Tersedia</string>
+    <string name="bullet_common_3_suffix">).</string>
+    
+    <!-- Dialog Explanation Permission -->
+    <string name="title_dialog_location_explanation">Izinkan Akses Lokasi?</string>
+    <string name="desc_dialog_location_explanation">Aplikasi membutuhkan izin akses lokasi perangkat untuk memverifikasi bahwa Anda benar-benar berada di area parkir Kos RVD.</string>
+    <string name="bullet_location_1_prefix">Mendapatkan koordinat akurat (</string>
+    <string name="bullet_location_1_highlight">Latitude &amp; Longitude</string>
+    <string name="bullet_location_1_suffix">) perangkat Anda saat ini secara real-time.</string>
+    <string name="bullet_location_2_prefix">Menghitung jarak otomatis ke titik koordinat gerbang parkir Kos RVD (</string>
+    <string name="bullet_location_2_highlight">Maks. radius %1$d m</string>
+    <string name="bullet_location_2_suffix">).</string>
+    <string name="bullet_location_3_prefix">Data lokasi hanya digunakan saat proses mulai parkir dan</string>
+    <string name="bullet_location_3_highlight">tidak disimpan atau dilacak</string>
+    <string name="bullet_location_3_suffix">di luar aplikasi.</string>
+    <string name="permission_granted">Izinkan</string>
+    <string name="cancel_location">Nanti Saja</string>
+
+    <!-- Location Status Banner Strings -->
+    <string name="location_permission_not_granted">Izin Lokasi Belum Diberikan</string>
+    <string name="badge_app_permission">IZIN APLIKASI</string>
+    <string name="desc_location_permission_not_granted">Berikan izin akses lokasi pada aplikasi agar sistem dapat mendeteksi keberadaan Anda di area Kos RVD.</string>
+    <string name="grant_permission">Izinkan</string>
+
+    <string name="device_gps_not_active">GPS Perangkat Belum Aktif</string>
+    <string name="badge_device">PERANGKAT</string>
+    <string name="desc_device_gps_not_active">Nyalakan GPS / Layanan Lokasi di setelan HP Anda untuk verifikasi radius kos RVD secara akurat.</string>
+    <string name="activate_gps">Aktifkan</string>
+
+    <string name="permission_and_gps_not_active">Izin Lokasi &amp; GPS Belum Aktif</string>
+    <string name="badge_app_and_device">IZIN &amp; PERANGKAT</string>
+    <string name="desc_permission_and_gps_not_active">Berikan izin lokasi dan nyalakan GPS di HP Anda untuk verifikasi radius kos RVD secara akurat.</string>
+    <string name="grant_permission_short">Izinkan Lokasi</string>
+    <string name="activate_gps_short">Aktifkan GPS</string>
+
+    <string name="location_inside_radius">Lokasi di Dalam Radius Kos</string>
+    <string name="badge_verified">✓ TERVERIFIKASI</string>
+    <string name="badge_current_location">Lokasi Terkini</string>
+
+    <string name="location_outside_radius">Lokasi di Luar Radius Kos</string>
+    <string name="badge_outside_radius">⚠ DI LUAR RADIUS</string>
+    <string name="desc_outside_radius_suffix">. Anda harus berada di area kos untuk konfirmasi check-in parkir.</string>
+
+    <string name="checking_location_title">Memeriksa Lokasi…</string>
+    <string name="badge_checking">MENGECEK</string>
+    <string name="desc_checking_location">GPS aktif. Sedang mengukur jarak koordinat Anda dengan titik lokasi Kos RVD. Mohon tunggu sebentar…</string>
+    <string name="calculating">Menghitung…</string>
+    <string name="connecting">Menghubungkan</string>
+
+    <string name="failed_detect_location">Gagal Mendeteksi Lokasi</string>
+    <string name="failed_check_permission_and_gps">Gagal Memeriksa Izin &amp; GPS</string>
+    <string name="desc_failed_detect_location">Terjadi kesalahan saat mendeteksi lokasi. Pastikan koneksi internet stabil dan sensor GPS aktif.</string>
+    <string name="desc_failed_check_permission_and_gps">Terjadi kesalahan saat memeriksa izin lokasi atau mendeteksi GPS perangkat Anda. Pastikan koneksi internet stabil dan sensor GPS aktif.</string>
+    <string name="try_again_button">Coba Lagi</string>
+    <string name="status_disconnected">Status: Terputus</string>
+    <string name="status_connecting">Status: Menghubungkan…</string>
+
+    <string name="checking_permission_and_gps_title">Memeriksa Izin &amp; GPS…</string>
+    <string name="badge_checking_permission">MEMERIKSA</string>
+    <string name="desc_checking_permission_and_gps">Sistem sedang memeriksa status izin lokasi perangkat dan mendeteksi keaktifan GPS Anda…</string>
+    <string name="checking_location_permission_label">Izin Akses Lokasi</string>
+    <string name="checking_location_permission_sub">Mengecek izin pada aplikasi…</string>
+    <string name="checking_gps_label">Sensor GPS Perangkat</string>
+    <string name="checking_gps_sub">Mendeteksi sinyal &amp; status aktif GPS…</string>
+
+    <string name="label_distance">Jarak</string>
+    <string name="label_accuracy">Akurasi</string>
+    <string name="label_radius_limit">Batas Radius</string>
+
+    <string name="choose_resident_kos">Pilih Penghuni Kos</string>
+    <string name="not_yet_selected_resident_kos">Belum Memilih Penghuni</string>
+    <string name="the_car_is_still_parked">Mobil Masih Parkir</string>
+    <string name="the_car_has_already_left">Mobil Sudah Keluar</string>
+    <string name="condition_parking_car">Kondisi Parkir Kendaraan</string>
+    <string name="title_select_condition_parking">Pilih Kondisi Parkir Kendaraan</string>
+    <string name="desc_select_condition_parking">Silakan tentukan apakah mobil masih parkir atau sudah keluar untuk menampilkan formulir pencatatan waktu dan lainnya.</string>
+    <string name="clock">Jam</string>
+    <string name="parking_rental_cost_details">Rincian Biaya Sewa Parkir</string>
+    <string name="daily_rate">Tarif Per Hari</string>
+    <string name="total_duration">Total Durasi</string>
+    <string name="lunas">Lunas</string>
+
     <string name="transportation">Kendaraan</string>
     <string name="choose_select_date_usage">Pilih Tanggal Pemakaian</string>
     <string name="choose_zone_parking">Pilih Zona Parkir</string>
@@ -503,7 +630,7 @@
     <string name="tenant">Penyewa</string>
     <string name="total_cost">Total Biaya</string>
     <string name="zone_parking">Zona Parkir</string>
-    <string name="detail_usage_daily_parking">Detail Pemakai Parkir</string>
+    <string name="detail_daily_parking">Detail Parkir Harian</string>
     <string name="cancel_usage">Batalkan Pemakaian</string>
     <string name="period">Periode</string>
     <string name="period_bill">Periode Tagihan</string>
@@ -559,6 +686,32 @@
     <string name="title_if_have_rental_parking">Zona Parkir Baru Jika Pindah Tempat</string>
     <string name="title_if_no_have_rental_parking">Zona Parkir Yang Mau Ditempati</string>
     <string name="title_parking_zone_usage">Zona Parkir Sekarang</string>
+    <string name="submitted_time">Waktu Diajukan</string>
+    <string name="rejected_time">Waktu Ditolak</string>
+    <string name="enter_time">Waktu Masuk</string>
+    <string name="exit_time">Waktu Keluar</string>
+    <string name="duration_parking">Durasi Parkir</string>
+    <string name="current_cost_estimate">Estimasi Biaya Saat Ini</string>
+    <string name="total_amount_payable">Total Biaya Harus Dibayar</string>
+    <string name="total_cost_paid">Total Biaya Dibayar</string>
+    <string name="not_applicable">Tidak Berlaku</string>
+    <string name="title_instruction_cash_payment">Petunjuk Pembayaran Tunai</string>
+    <string name="content_instruction_cash_payment">Sesi parkir mobil Anda telah selesai. Silakan temui Admin Kos di pos jaga atau hubungi via WhatsApp untuk melakukan pembayaran tunai sebesar %1$s.</string>
+    <string name="title_post_parking_instruction">Petunjuk Selesai Parkir</string>
+    <string name="instruction_post_parking_step_1">Temui Admin Kos di Kamar No 2 atau via WhatsApp saat bersiap keluar.</string>
+    <string name="instruction_post_parking_step_2">Lakukan pembayaran tunai sesuai total tarif di atas.</string>
+    <string name="instruction_post_parking_step_3">Admin akan mengonfirmasi Sudah Bayar &amp; mengakhiri sesi parkir di sistem.</string>
+    <string name="calling_admin_kos_via_whatsapp">Hubungi Admin Kos Via WhatsApp</string>
+    <string name="get_the_car_out">Keluarkan Mobil</string>
+    <string name="already_paid">Sudah Bayar</string>
+    <string name="not_yet_paid">Belum Bayar</string>
+    <string name="confirm_paid_the_parking">Konfirmasi Sudah Bayar</string>
+    <string name="title_setting_parking_car">Pengingat Parkir Selesai Belum Bayar</string>
+    <string name="description_setting_parking_car">Kirim notifikasi otomatis setiap pukul 07.00 &amp; 19.00 WIB untuk mobil yang sudah selesai parkir tetapi pembayarannya belum dilunasi.</string>
+    <string name="title_setting_automation_daily_parking">Pengaturan Otomatisasi Parkir Harian</string>
+    <string name="title_denah_parkir_mobil_kos_rvd">Denah Parkir Mobil Kos RVD</string>
+    <string name="description_denah_parkir_mobil_kos_rvd">Lihat detail tata letak parkir</string>
+    <string name="view_image">Lihat Gambar</string>
 
     // Menu
     <string name="announcement">Pengumuman</string>

@@ -6,8 +6,8 @@ import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.model.ZonaParki
 import kotlinx.coroutines.flow.Flow
 
 interface ZonaParkiranMobilRepository {
-    suspend fun getAllZonaParkiranMobilStatusKosong(): Result<List<ZonaParkiran>, DataError>
-    suspend fun getZonaParkirStream(): Flow<Result<ZonaParkiran, DataError>>
+    fun getZonaParkirStream(): Flow<Result<ZonaParkiran, DataError>>
+    suspend fun getZonaParkirOnce(): Result<ZonaParkiran, DataError>
     suspend fun updateSlotTamu(updateSlot: Int): Result<Unit, DataError>
     suspend fun updateTarif(tarifBulanan: Long, tarifHarian: Long): Result<Unit, DataError>
 }

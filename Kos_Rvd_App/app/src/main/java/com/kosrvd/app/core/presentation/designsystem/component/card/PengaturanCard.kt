@@ -12,19 +12,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kosrvd.app.R
 import com.kosrvd.app.core.presentation.designsystem.theme.KosRvdAppTheme
 
 @Composable
 fun PengaturanCard(
-    modifier: Modifier = Modifier.Companion,
+    modifier: Modifier = Modifier,
     title: String,
     description: String,
     isActive: Boolean,
@@ -98,6 +102,14 @@ private fun PengaturanCardPreview() {
             PengaturanCard(
                 title = "Generate Tagihan Otomatis",
                 description = "Buat tagihan secara otomatis setiap tanggal 1 bulan baru untuk seluruh penghuni aktif.",
+                isActive = state2,
+                onClick = { state ->
+                    state2 = state
+                }
+            )
+            PengaturanCard(
+                title = stringResource(R.string.title_setting_parking_car),
+                description = stringResource(R.string.description_setting_parking_car),
                 isActive = state2,
                 onClick = { state ->
                     state2 = state

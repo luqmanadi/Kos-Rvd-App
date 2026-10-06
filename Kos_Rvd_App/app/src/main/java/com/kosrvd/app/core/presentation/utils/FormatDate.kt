@@ -3,6 +3,7 @@ package com.kosrvd.app.core.presentation.utils
 import com.google.firebase.Timestamp
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -139,6 +140,15 @@ fun Long.toDayMonthAndYearFull(zoneId: ZoneId = JAKARTA_ZONE_ID): String {
     return formatter.format(instant)
 }
 
+/**
+ * Memformat Hour & Minute (Int) menjadi format "HH:mm WIB"
+ * Contoh: (7, 5) -> "07:05 WIB"
+ */
+fun formatTimeWib(hour: Int?, minute: Int?): String {
+    if (hour == null || minute == null) return ""
+    return String.format(INDONESIAN_LOCALE, "%02d:%02d WIB", hour, minute)
+}
+
 // Set ke jam 00:00:00
 fun Long.toStartOfDay(): Long {
     return Instant.ofEpochMilli(this)
@@ -189,4 +199,29 @@ fun Timestamp.toEndOfDay(): Timestamp {
         .withNano(0)
         .toInstant()
     return Timestamp(instant.epochSecond, instant.nano)
+}
+
+fun Timestamp.toDisplayDate(
+    includeTime: Boolean = true,
+    forceYear: Boolean? = null,
+    isFullMonth: Boolean = false
+): String {
+    val instant: Instant = this.toDate().toInstant()
+    val zonedDateTime = instant.atZone(JAKARTA_ZONE_ID)
+    val currentYear = ZonedDateTime.now(JAKARTA_ZONE_ID).year
+
+    // Otomatis munculkan tahun jika tahun transaksi != tahun berjalan (kecuali di-override oleh forceYear)
+    val showYear = forceYear ?: (zonedDateTime.year != currentYear)
+
+    val monthPattern = if (isFullMonth) "MMMM" else "MMM"
+    val yearPattern = if (showYear) " yyyy" else ""
+    val timePattern = if (includeTime) ", HH:mm 'WIB'" else ""
+
+    val pattern = "dd $monthPattern$yearPattern$timePattern"
+
+    val formatter = DateTimeFormatter
+        .ofPattern(pattern, INDONESIAN_LOCALE)
+        .withZone(JAKARTA_ZONE_ID)
+
+    return formatter.format(instant)
 }

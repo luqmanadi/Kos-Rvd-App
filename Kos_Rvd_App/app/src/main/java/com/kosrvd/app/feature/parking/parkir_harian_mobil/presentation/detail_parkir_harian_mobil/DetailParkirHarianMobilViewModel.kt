@@ -1,136 +1,211 @@
 package com.kosrvd.app.feature.parking.parkir_harian_mobil.presentation.detail_parkir_harian_mobil
 
-import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kosrvd.app.core.data.constant.Constant
-import com.kosrvd.app.core.domain.usecase.CheckNetworkUseCase
 import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.core.domain.utils.onSuccess
-import com.kosrvd.app.core.presentation.utils.ImageCompressor
-import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.repository.ParkirHarianMobilRepository
-import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.UploadProofOfPaymentParkirHarianMobilUseCase
+import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.model.ParkirHarianMobil
+import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.ConfirmationType
+import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.DeleteParkirHarianUseCase
+import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.GetDetailParkirHarianUseCase
+import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.KeluarkanMobilUseCase
+import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.KonfirmasiSudahBayarParkirUseCase
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.presentation.models.toDetailParkirHarianMobilUi
 import com.kosrvd.app.presentation.navigation.NavigationScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
 
 sealed interface DetailParkirHarianMobilEvents {
     data object NavigateBack: DetailParkirHarianMobilEvents
-    data class ShowSnackBarError(val message: String): DetailParkirHarianMobilEvents
-    data class NavigateToPreviewImage(val imageUri: Uri): DetailParkirHarianMobilEvents
-    data object NavigateBackSuccessUploadProofOfPayment: DetailParkirHarianMobilEvents
+    data class ShowSnackBarMessage(val message: String, val isRed: Boolean): DetailParkirHarianMobilEvents
     data object NavigateBackSuccessDelete: DetailParkirHarianMobilEvents
-    data object NavigateBackSuccessCancel: DetailParkirHarianMobilEvents
+    data object NavigateToWhatsAppAdmin: DetailParkirHarianMobilEvents
 }
 
 sealed interface DetailParkirHarianMobilActions {
     data object NavigateBack: DetailParkirHarianMobilActions
-    data object UploadProofOfPayment: DetailParkirHarianMobilActions
+    data object KonfirmasiSudahBayar: DetailParkirHarianMobilActions
     data object DeleteParkirHarianMobil: DetailParkirHarianMobilActions
     data object ShowHapusDialog: DetailParkirHarianMobilActions
     data object DismissHapusDialog: DetailParkirHarianMobilActions
-    data class NavigateToPreviewImage(val imageUri: Uri): DetailParkirHarianMobilActions
     data object TryAgain: DetailParkirHarianMobilActions
-    data class UpdateProofOfPayment(val imageUri: Uri): DetailParkirHarianMobilActions
-    data object ShowCancelledDialog: DetailParkirHarianMobilActions
-    data object DismissCancelledDialog: DetailParkirHarianMobilActions
-    data object CancelParkirHarianMobil: DetailParkirHarianMobilActions
+    data object ShowKonfirmasiSudahBayarDialog: DetailParkirHarianMobilActions
+    data object DismissKonfirmasiSudahBayarDialog: DetailParkirHarianMobilActions
+    data object ShowKeluarkanMobilDialog: DetailParkirHarianMobilActions
+    data object DismissKeluarkanMobilDialog: DetailParkirHarianMobilActions
+    data object KeluarkanMobil: DetailParkirHarianMobilActions
+    data object NavigateToWhatsAppAdmin: DetailParkirHarianMobilActions
 }
 
 @HiltViewModel
 class DetailParkirHarianMobilViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
-    private val parkirHarianMobilRepository: ParkirHarianMobilRepository,
-    private val imageCompressor: ImageCompressor,
-    private val uploadProofOfPaymentParkirHarianMobilUseCase: UploadProofOfPaymentParkirHarianMobilUseCase,
-    private val checkNetworkUseCase: CheckNetworkUseCase
+    private val deleteParkirHarianUseCase: DeleteParkirHarianUseCase,
+    private val getDetailParkirHarianUseCase: GetDetailParkirHarianUseCase,
+    private val keluarkanMobilUseCase: KeluarkanMobilUseCase,
+    private val konfirmasiSudahBayarParkirUseCase: KonfirmasiSudahBayarParkirUseCase
 ): ViewModel() {
     private val _state = MutableStateFlow(DetailParkirHarianMobilUiState())
-    val state = _state
-        .onStart { loadDetailParkirHarianMobil()  }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000L),
-            initialValue = DetailParkirHarianMobilUiState()
-        )
+    val state = _state.asStateFlow()
 
     private val _events = Channel<DetailParkirHarianMobilEvents>()
     val events = _events.receiveAsFlow()
 
+    // Menyimpan data mentah untuk kebutuhan kalkulasi live
+    private var rawDomainData: ParkirHarianMobil? = null
+    private var currentTarifParkir: Long = 10_000L
+
+    private var liveTickerJob: Job? = null
+    private var collectDataJob: Job? = null
+
+    init {
+        loadDetailParkirHarianMobil()
+    }
+
     fun onActions(actions: DetailParkirHarianMobilActions){
         when(actions){
-            DetailParkirHarianMobilActions.DeleteParkirHarianMobil -> deleteParkirHarianMobil()
-            DetailParkirHarianMobilActions.DismissHapusDialog -> dismissHapusDialog()
-            DetailParkirHarianMobilActions.NavigateBack -> navigateBack()
-            is DetailParkirHarianMobilActions.NavigateToPreviewImage -> navigateToPreviewImage(actions.imageUri)
-            DetailParkirHarianMobilActions.ShowHapusDialog -> showHapusDialog()
-            DetailParkirHarianMobilActions.TryAgain -> loadDetailParkirHarianMobil()
-            is DetailParkirHarianMobilActions.UpdateProofOfPayment -> updateProofOfPayment(actions.imageUri)
-            DetailParkirHarianMobilActions.UploadProofOfPayment -> uploadProofOfPayment()
-            DetailParkirHarianMobilActions.CancelParkirHarianMobil -> cancelParkirHarianMobil()
-            DetailParkirHarianMobilActions.DismissCancelledDialog -> dismissCancelledDialog()
-            DetailParkirHarianMobilActions.ShowCancelledDialog -> showCancelledDialog()
+            DetailParkirHarianMobilActions.DeleteParkirHarianMobil -> {
+                deleteParkirHarianMobil()
+            }
+            DetailParkirHarianMobilActions.DismissHapusDialog -> {
+                dismissHapusDialog()
+            }
+            DetailParkirHarianMobilActions.NavigateBack -> {
+                navigateBack()
+            }
+            DetailParkirHarianMobilActions.ShowHapusDialog -> {
+                showHapusDialog()
+            }
+            DetailParkirHarianMobilActions.TryAgain -> {
+                loadDetailParkirHarianMobil()
+            }
+            DetailParkirHarianMobilActions.KonfirmasiSudahBayar -> {
+                konfirmasiSudahBayarParkir()
+            }
+            DetailParkirHarianMobilActions.KeluarkanMobil -> {
+                keluarkanMobil()
+            }
+            DetailParkirHarianMobilActions.DismissKonfirmasiSudahBayarDialog -> {
+                dismissKonfirmasiSudahBayarDialog()
+            }
+            DetailParkirHarianMobilActions.ShowKonfirmasiSudahBayarDialog -> {
+                showKonfirmasiSudahBayarDialog()
+            }
+            DetailParkirHarianMobilActions.DismissKeluarkanMobilDialog ->{
+                dismissKeluarkanMobilDialog()
+            }
+            DetailParkirHarianMobilActions.ShowKeluarkanMobilDialog -> {
+                showKeluarkanMobilDialog()
+            }
+            DetailParkirHarianMobilActions.NavigateToWhatsAppAdmin -> {
+                navigateToWhatsAppAdmin()
+            }
         }
     }
 
-    private fun showCancelledDialog() {
-        _state.update { it.copy(isCancelledDialogVisible = true) }
-    }
-
-    private fun dismissCancelledDialog() {
-        _state.update { it.copy(isCancelledDialogVisible = false) }
-    }
-
-    private fun cancelParkirHarianMobil() {
+    private fun navigateToWhatsAppAdmin() {
         viewModelScope.launch {
-            _state.update { it.copy(isButtonCancelledLoading = true) }
-            if (!checkNetworkUseCase()){
-                _state.update {
-                    it.copy(
-                        isButtonCancelledLoading = false,
-                        isCancelledDialogVisible = false,
-                    )
-                }
+            _events.send(DetailParkirHarianMobilEvents.NavigateToWhatsAppAdmin)
+        }
+    }
+
+    private fun showKeluarkanMobilDialog() {
+        _state.update { it.copy(isKonfirmasiKeluarkanMobilDialogVisible = true) }
+    }
+
+    private fun dismissKeluarkanMobilDialog() {
+        _state.update { it.copy(isKonfirmasiKeluarkanMobilDialogVisible = false) }
+    }
+
+    private fun showKonfirmasiSudahBayarDialog() {
+        _state.update { it.copy(isKonfirmasiSudahBayarDialogVisible = true) }
+    }
+
+    private fun dismissKonfirmasiSudahBayarDialog() {
+        _state.update { it.copy(isKonfirmasiSudahBayarDialogVisible = false) }
+    }
+
+    private fun startLiveTickerIfActive() {
+        liveTickerJob?.cancel()
+        liveTickerJob = viewModelScope.launch {
+            while (isActive) {
+                delay(1.minutes) // Loop tiap 1 menit
+                // Re-trigger update UI State agar durasi & estimasi biaya terhitung ulang
+                recalculateLiveEstimates()
+            }
+        }
+    }
+
+    private fun recalculateLiveEstimates() {
+        val domain = rawDomainData ?: return
+        if (domain.parkingStatus != Constant.SEDANG_PARKIR) return
+
+        val updatedUiData = domain.toDetailParkirHarianMobilUi(currentTarifParkir)
+        _state.update {
+            it.copy(dataDetailParkirHarianMobil = updatedUiData)
+        }
+    }
+
+    private fun keluarkanMobil() {
+        // 1. Guard Clause: Jika data null, kirim pesan error lalu langsung keluar (Early Return)
+        val domainData = rawDomainData ?: run {
+            viewModelScope.launch {
+                _state.update { it.copy(isKonfirmasiKeluarkanMobilDialogVisible = false, isButtonKeluarkanMobilLoading = false) }
                 _events.send(
-                    DetailParkirHarianMobilEvents.ShowSnackBarError(
-                        "Gagal cancel parkir harian mobil dikarenakan Tidak ada koneksi internet. Mohon cek kembali jaringan Anda."
+                    DetailParkirHarianMobilEvents.ShowSnackBarMessage(
+                        message = "Data Parkir Harian Tidak Ditemukan",
+                        isRed = true,
                     )
                 )
-                return@launch
             }
-            val idParkirHarianMobil = _state.value.dataDetailParkirHarianMobil?.idParkirHarianMobil ?: ""
-            val updateDataParkirHarianMobil = mapOf(Constant.CANCELLED_STATUS_FIELD to true)
+            return
+        }
 
-            parkirHarianMobilRepository.updateDataParkirHarianMobil(
-                idParkirHarianMobil = idParkirHarianMobil,
-                updateDataParkirHarianMobil = updateDataParkirHarianMobil
-            ).onSuccess {
-                _state.update {
-                    it.copy(
-                        isButtonCancelledLoading = false,
-                        isCancelledDialogVisible = false
+        // 2. Alur Utama
+        viewModelScope.launch {
+            _state.update { it.copy(isButtonKeluarkanMobilLoading = true) }
+
+            val result = keluarkanMobilUseCase(
+                idParkirHarianMobil = domainData.idParkirHarianMobil,
+                startDate = domainData.startDate
+            )
+
+            // Reset loading & sembunyikan dialog 1 kali setelah UseCase selesai
+            _state.update {
+                it.copy(
+                    isButtonKeluarkanMobilLoading = false,
+                    isKonfirmasiKeluarkanMobilDialogVisible = false
+                )
+            }
+
+            // 3. Tangani Feedback Event
+            result.onSuccess {
+                _events.send(
+                    DetailParkirHarianMobilEvents.ShowSnackBarMessage(
+                        message = "PARKIR SELESAI (BELUM BAYAR)",
+                        isRed = false
                     )
-                }
-                _events.send(DetailParkirHarianMobilEvents.NavigateBackSuccessCancel)
-            }.onError { result ->
-                _state.update {
-                    it.copy(
-                        isButtonCancelledLoading = false,
-                        isCancelledDialogVisible = false
+                )
+            }.onError { error ->
+                _events.send(
+                    DetailParkirHarianMobilEvents.ShowSnackBarMessage(
+                        message = error.message,
+                        isRed = true
                     )
-                }
-                _events.send(DetailParkirHarianMobilEvents.ShowSnackBarError(result.message))
+                )
             }
         }
     }
@@ -138,23 +213,10 @@ class DetailParkirHarianMobilViewModel @Inject constructor(
     private fun deleteParkirHarianMobil() {
         viewModelScope.launch {
             _state.update { it.copy(isButtonHapusLoading = true) }
-            if (!checkNetworkUseCase()){
-                _state.update {
-                    it.copy(
-                        isButtonHapusLoading = false,
-                        isHapusDialogVisible = false,
-                    )
-                }
-                _events.send(
-                    DetailParkirHarianMobilEvents.ShowSnackBarError(
-                        "Gagal hapus parkir harian mobil dikarenakan Tidak ada koneksi internet. Mohon cek kembali jaringan Anda."
-                    )
-                )
-                return@launch
-            }
-            val idParkirHarianMobil = _state.value.dataDetailParkirHarianMobil?.idParkirHarianMobil ?: ""
 
-            parkirHarianMobilRepository.deleteParkirHarianMobil(idParkirHarianMobil)
+            val idParkirHarianMobil = _state.value.idParkirHarianMobil.ifEmpty { getIdFromSavedStateHandle() }
+
+            deleteParkirHarianUseCase(idParkirHarianMobil)
                 .onSuccess {
                     _state.update {
                         it.copy(
@@ -163,78 +225,78 @@ class DetailParkirHarianMobilViewModel @Inject constructor(
                         )
                     }
                     _events.send(DetailParkirHarianMobilEvents.NavigateBackSuccessDelete)
-                }
-                .onError { result ->
+                }.onError { result ->
                     _state.update {
                         it.copy(
                             isButtonHapusLoading = false,
                             isHapusDialogVisible = false
                         )
                     }
-                    _events.send(DetailParkirHarianMobilEvents.ShowSnackBarError(result.message))
+                    _events.send(DetailParkirHarianMobilEvents.ShowSnackBarMessage(message = result.message, isRed = true))
                 }
         }
     }
 
-    private fun uploadProofOfPayment() {
-        viewModelScope.launch {
-            _state.update { it.copy(isButtonUploadLoading = true, loadError = null) }
-            val proofOfPayment = _state.value.proofOfPayment
-
-            if (proofOfPayment == Uri.EMPTY){
-                _events.send(DetailParkirHarianMobilEvents.ShowSnackBarError("Bukti pembayaran belum ada"))
-                _state.update {
-                    it.copy(
-                        isButtonUploadLoading = false,
-                        loadError = null
+    private fun konfirmasiSudahBayarParkir() {
+        // 1. Guard Clause (Early Return)
+        val domainData = rawDomainData ?: run {
+            viewModelScope.launch {
+                _state.update { it.copy(isKonfirmasiSudahBayarDialogVisible = false, isButtonKonfirmasiSudahBayarLoading = false) }
+                _events.send(
+                    DetailParkirHarianMobilEvents.ShowSnackBarMessage(
+                        message = "Data Parkir Harian Tidak Ditemukan",
+                        isRed = true
                     )
-                }
-                return@launch
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _state.update { it.copy(isButtonKonfirmasiSudahBayarLoading = true, loadError = null) }
+
+            val result = konfirmasiSudahBayarParkirUseCase(
+                idParkirHarianMobil = domainData.idParkirHarianMobil,
+                startDate = domainData.startDate,
+                parkingStatus = domainData.parkingStatus,
+                paymentStatus = domainData.paymentStatus
+            )
+
+            // Reset Loading & Tutup Dialog 1 kali setelah UseCase selesai
+            _state.update {
+                it.copy(
+                    isButtonKonfirmasiSudahBayarLoading = false,
+                    isKonfirmasiSudahBayarDialogVisible = false
+                )
             }
 
-            val compressedResult = if (proofOfPayment != Uri.EMPTY) {
-                imageCompressor.compressImage(imageUri = proofOfPayment, compressionThreshold = 200 * 1024L)
-            } else { null }
-
-            val idParkirHarianMobil = _state.value.dataDetailParkirHarianMobil?.idParkirHarianMobil
-            if (idParkirHarianMobil != null) {
-                uploadProofOfPaymentParkirHarianMobilUseCase(
-                    idParkirHarianMobil = idParkirHarianMobil,
-                    compressedResult = compressedResult
-                ).onSuccess {
-                    _state.update {
-                        it.copy(
-                            isButtonUploadLoading = false,
-                            loadError = null
-                        )
-                    }
-                    _events.send(DetailParkirHarianMobilEvents.NavigateBackSuccessUploadProofOfPayment)
-                }.onError { result ->
-                    _state.update {
-                        it.copy(
-                            isButtonUploadLoading = false,
-                            loadError = null
-                        )
-                    }
-                    _events.send(DetailParkirHarianMobilEvents.ShowSnackBarError(result.message))
+            // 2. Tangani Response Teks UI
+            result.onSuccess { confirmationType ->
+                val message = when (confirmationType) {
+                    ConfirmationType.COMPLETED_AND_PAID -> "PARKIR SELESAI DAN SUDAH DIBAYAR"
+                    ConfirmationType.PAID_ONLY -> "PARKIR SUDAH DIBAYAR"
                 }
+
+                _events.send(
+                    DetailParkirHarianMobilEvents.ShowSnackBarMessage(
+                        message = message,
+                        isRed = false
+                    )
+                )
+            }.onError { error ->
+                _events.send(
+                    DetailParkirHarianMobilEvents.ShowSnackBarMessage(
+                        message = error.message,
+                        isRed = true
+                    )
+                )
             }
         }
-    }
-
-    private fun updateProofOfPayment(imageUri: Uri) {
-        _state.update { it.copy(proofOfPayment = imageUri) }
     }
 
     private fun navigateBack() {
         viewModelScope.launch {
             _events.send(DetailParkirHarianMobilEvents.NavigateBack)
-        }
-    }
-
-    private fun navigateToPreviewImage(imageUri: Uri) {
-        viewModelScope.launch {
-            _events.send(DetailParkirHarianMobilEvents.NavigateToPreviewImage(imageUri))
         }
     }
 
@@ -250,37 +312,46 @@ class DetailParkirHarianMobilViewModel @Inject constructor(
         // Ambil objek argument dari savedStateHandle
         val arguments = savedStateHandle.toRoute<NavigationScreen.DetailParkirHarianMobilScreen>()
 
-        // Ambil idZonaParkir dari argument
-        val idParkirHarianMobil = arguments.idParkirHarianMobil
-        return idParkirHarianMobil
+        // Ambil idParkirHarianMobil dari argument
+        return arguments.idParkirHarianMobil
     }
 
     private fun loadDetailParkirHarianMobil(){
-        viewModelScope.launch {
-            if (_state.value.dataDetailParkirHarianMobil != null) return@launch
-
+        collectDataJob?.cancel()
+        collectDataJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true, loadError = null) }
+
             val idParkirHarianMobil = getIdFromSavedStateHandle()
 
-            parkirHarianMobilRepository.getParkirHarianMobilById(idParkirHarianMobil)
-                .onSuccess { result ->
+            getDetailParkirHarianUseCase(idParkirHarianMobil).collect { result ->
+                result.onSuccess { resultUi ->
+                    rawDomainData = resultUi.domainData
+                    currentTarifParkir = resultUi.tarifParkir
+
+                    _state.update {
+                        it.copy(
+                            idParkirHarianMobil = idParkirHarianMobil,
+                            dataDetailParkirHarianMobil = resultUi.uiData,
+                            role = resultUi.role,
+                            isLoading = false,
+                            loadError = null
+                        )
+                    }
+
+                    if (resultUi.uiData.parkingStatus == Constant.SEDANG_PARKIR){
+                        startLiveTickerIfActive()
+                    } else {
+                        liveTickerJob?.cancel()
+                    }
+                }.onError { data ->
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            loadError = null,
-                            dataDetailParkirHarianMobil = result.toDetailParkirHarianMobilUi()
+                            loadError = data.message
                         )
                     }
                 }
-                .onError { result ->
-                    _state.update {
-                        it.copy(
-                            isLoading = false,
-                            loadError = result.message,
-                            dataDetailParkirHarianMobil = null
-                        )
-                    }
-                }
+            }
         }
     }
 }

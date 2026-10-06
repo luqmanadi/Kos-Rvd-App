@@ -178,6 +178,11 @@ private fun Exception.toDataError(): DataError {
                 ErrorMessages.ZONA_PARKIRAN_MOBIL_NOT_FOUND -> DataError.ZONA_PARKIRAN_MOBIL_NOT_FOUND
                 ErrorMessages.PARKIR_HARIAN_MOBIL_MAPPING_ERROR -> DataError.PARKIR_HARIAN_MOBIL_MAPPING_ERROR
                 ErrorMessages.PARKIR_HARIAN_MOBIL_NOT_FOUND -> DataError.PARKIR_HARIAN_MOBIL_NOT_FOUND
+                ErrorMessages.LOCATION_PERMISSION_DENIED -> DataError.LOCATION_PERMISSION_DENIED
+                ErrorMessages.LOCATION_SERVICE_DISABLED -> DataError.LOCATION_SERVICE_DISABLED
+                ErrorMessages.LOCATION_UNAVAILABLE -> DataError.LOCATION_UNAVAILABLE
+                ErrorMessages.LOCATION_UNKNOWN_ERROR -> DataError.LOCATION_UNKNOWN_ERROR
+                ErrorMessages.LOCATION_PERMISSION_AND_GPS_DISABLED -> DataError.LOCATION_PERMISSION_AND_GPS_DISABLED
                 else -> DataError.UNKNOWN_ERROR.also {
                     Log.e("safeCall", "Unknown error: $message")
                 }

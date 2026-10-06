@@ -96,11 +96,14 @@ fun EditPemakaianParkirMobilScreen(
                 GetDataZonaParkirLoading(Modifier.padding(innerPadding).padding(16.dp))
             }
             editPemakaianParkirMobilUiState.loadDataError != null -> {
-                ErrorCard(
-                    modifier = Modifier.padding(innerPadding),
-                    message = editPemakaianParkirMobilUiState.loadDataError,
-                    onRetry = { editPemakaianParkirMobilActions(EditPemakaianParkirMobilActions.TryAgain) }
-                )
+                val scrollState = rememberScrollState()
+                Box(Modifier.fillMaxSize().padding(innerPadding)){
+                    ErrorCard(
+                        modifier = Modifier.verticalScroll(scrollState).align(Alignment.Center),
+                        message = editPemakaianParkirMobilUiState.loadDataError,
+                        onRetry = { editPemakaianParkirMobilActions(EditPemakaianParkirMobilActions.TryAgain) }
+                    )
+                }
             }
             else -> {
                 Column(

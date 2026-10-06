@@ -199,8 +199,12 @@ sealed interface NavigationScreen {
         override val route: String = "detail_parkir_harian_mobil"
     }
     @Serializable
-    data object TambahParkirHarianMobilScreen : NavigationScreen {
-        override val route: String = "tambah_parkir_harian_mobil"
+    data object CheckInOrCatatParkirHarianMobilScreen : NavigationScreen {
+        override val route: String = "check_in_or_catat_parkir_harian_mobil"
+    }
+    @Serializable
+    data object PengaturanParkirHarianMobilScreen : NavigationScreen {
+        override val route: String = "pengaturan_parkir_harian_mobil"
     }
 
 

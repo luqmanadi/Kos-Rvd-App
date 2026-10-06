@@ -48,7 +48,7 @@ fun ActionButton(
         if (isLoading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(24.dp),
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = disableContentColor,
                 strokeWidth = 2.dp
             )
         } else {

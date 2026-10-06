@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AirlineSeatFlat
 import androidx.compose.material.icons.filled.AssignmentInd
@@ -76,11 +78,14 @@ fun DetailProfileScreen(
                 LoadingDetailProfile(Modifier.padding(innerPadding))
             }
             detailProfileUiState.loadError != null -> {
-                ErrorCard(
-                    modifier = Modifier.padding(innerPadding),
-                    onRetry = { detailProfileActions(DetailProfileActions.TryAgain) },
-                    message = detailProfileUiState.loadError
-                )
+                val scrollState = rememberScrollState()
+                Box(Modifier.fillMaxSize().padding(innerPadding)){
+                    ErrorCard(
+                        modifier = Modifier.verticalScroll(scrollState).align(Alignment.Center),
+                        onRetry = { detailProfileActions(DetailProfileActions.TryAgain) },
+                        message = detailProfileUiState.loadError
+                    )
+                }
             }
             detailProfileUiState.profileUi != null -> {
                 DetailProfileContent(

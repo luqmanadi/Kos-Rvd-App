@@ -1,6 +1,7 @@
 package com.kosrvd.app.feature.parking.zona_parkiran_mobil.data.repository
 
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.toObject
 import com.kosrvd.app.core.data.constant.Constant
 import com.kosrvd.app.core.data.constant.ErrorMessages
 import com.kosrvd.app.core.data.networking.safeCall
@@ -22,7 +23,17 @@ class ZonaParkiranMobilRepositoryImpl @Inject constructor(
     private val db: FirebaseFirestore
 ): ZonaParkiranMobilRepository {
 
-    override suspend fun getZonaParkirStream(): Flow<Result<ZonaParkiran, DataError>> {
+    override suspend fun getZonaParkirOnce(): Result<ZonaParkiran, DataError> {
+        return safeCall {
+            db.collection(Constant.ZONA_PARKIRAN_COLLECTION)
+                .document(Constant.ZONA_PARKIR_KOS)
+                .get()
+                .await()
+                .toObject<ZonaParkiranDto>() ?: throw Exception(ErrorMessages.ZONA_PARKIRAN_MOBIL_NOT_FOUND)
+        }.map { it.toZonaParkiran() }
+    }
+
+    override fun getZonaParkirStream(): Flow<Result<ZonaParkiran, DataError>> {
         return db.collection(Constant.ZONA_PARKIRAN_COLLECTION)
             .document(Constant.ZONA_PARKIR_KOS)
             .asFlow<ZonaParkiranDto, ZonaParkiran>(
@@ -52,17 +63,5 @@ class ZonaParkiranMobilRepositoryImpl @Inject constructor(
                 .update(dataUpdate)
                 .await()
         }
-    }
-
-    override suspend fun getAllZonaParkiranMobilStatusKosong(): Result<List<ZonaParkiran>, DataError> {
-        return safeCall {
-            db.collection(Constant.ZONA_PARKIRAN_COLLECTION)
-                .whereEqualTo(Constant.STATUS_FIELD, Constant.KOSONG)
-                .get()
-                .await()
-                .toObjectListOrThrow<ZonaParkiranDto>(
-                    mappingErrorMessage = ErrorMessages.ZONA_PARKIRAN_MOBIL_MAPPING_ERROR
-                )
-        }.map { it.toZonaParkiranList() }
     }
 }

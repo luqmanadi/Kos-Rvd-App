@@ -8,4 +8,5 @@ interface PengaturanRepository {
     suspend fun getPengaturanTagihan(): Result<Otomatisasi, DataError>
     suspend fun updateAutoReminderPaymentBill(useAutoReminder: Boolean): Result<Unit, DataError>
     suspend fun updateGenerateTagihanOtomatis(useGenerateOtomatis: Boolean): Result<Unit, DataError>
+    suspend fun updateAutoReminderPayParking(useAutoReminder: Boolean): Result<Unit, DataError>
 }

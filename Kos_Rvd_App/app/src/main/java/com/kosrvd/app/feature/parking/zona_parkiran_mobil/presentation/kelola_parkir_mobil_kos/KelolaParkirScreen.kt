@@ -95,7 +95,9 @@ fun KelolaParkirScreen(
             when {
                 kelolaParkirUiState.isLoading -> LoadManageParkingCar()
                 kelolaParkirUiState.loadError != null -> {
+                    val scrollState = rememberScrollState()
                     ErrorCard(
+                        modifier = Modifier.verticalScroll(scrollState).align(Alignment.Center),
                         message = kelolaParkirUiState.loadError,
                         onRetry = { kelolaParkirActions(KelolaParkirActions.TryAgain) }
                     )

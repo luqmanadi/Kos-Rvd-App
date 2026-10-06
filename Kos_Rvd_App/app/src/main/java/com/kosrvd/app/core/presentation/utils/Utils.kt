@@ -101,6 +101,14 @@ fun Modifier.shake(
     this.offset(x = offset.value.dp)
 }
 
+fun String.takeMaxWords(maxWords: Int = 2): String {
+    if (this.isBlank()) return ""
+    return this.trim()
+        .split("\\s+".toRegex()) // Split berdasarkan spasi
+        .take(maxWords)
+        .joinToString(" ")
+}
+
 enum class ShakeTargetLogIn {
     EMAIL,
     PASSWORD,

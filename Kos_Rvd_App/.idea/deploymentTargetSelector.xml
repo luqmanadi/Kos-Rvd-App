@@ -30,7 +30,7 @@
         <option name="selectionMode" value="DROPDOWN" />
         <DialogSelection />
       </SelectionState>
-      <SelectionState runConfigName="BuatPenyewaanScreenPreview">
+      <SelectionState runConfigName="ListParkirHarianMobilScreenPreview">
         <option name="selectionMode" value="DROPDOWN" />
         <DialogSelection />
       </SelectionState>

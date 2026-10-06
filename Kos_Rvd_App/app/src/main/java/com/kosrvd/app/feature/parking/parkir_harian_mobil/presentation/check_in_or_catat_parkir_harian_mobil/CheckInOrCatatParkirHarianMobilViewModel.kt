@@ -1,20 +1,23 @@
-package com.kosrvd.app.feature.parking.parkir_harian_mobil.presentation.tambah_parkir_harian_mobil
+package com.kosrvd.app.feature.parking.parkir_harian_mobil.presentation.check_in_or_catat_parkir_harian_mobil
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kosrvd.app.R
+import com.kosrvd.app.core.domain.utils.DataError
 import com.kosrvd.app.core.domain.utils.Role
 import com.kosrvd.app.core.domain.utils.onError
 import com.kosrvd.app.core.domain.utils.onSuccess
 import com.kosrvd.app.core.presentation.utils.PatternValidation
 import com.kosrvd.app.core.presentation.utils.UiText
+import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.model.DataParking
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.model.InfoPenghuniParking
+import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.CatatParkirManualAdminUseCase
+import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.CheckInParkirPenghuniUseCase
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.CheckLocationAndGpsStatusUseCase
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.GetDataPrimaryInitialParkingCarUseCase
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.ObserveParkingLocationValidationUseCase
-import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.usecase.TambahParkirHarianMobilUseCase
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.utils.ActivePicker
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.utils.ConditionParkingCar
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.utils.ParkingLocationValidation
@@ -33,39 +36,63 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed interface CheckInOrCatatParkirHarianMobilEvents {
-    data object NavigateBack: CheckInOrCatatParkirHarianMobilEvents
-    data object NavigateBackSuccessAddParkirHarianMobil: CheckInOrCatatParkirHarianMobilEvents
-    data class ShowSnackBarErrorMessage(val message: String): CheckInOrCatatParkirHarianMobilEvents
-    data object NavigateToSettingGps: CheckInOrCatatParkirHarianMobilEvents
+    data object NavigateBack : CheckInOrCatatParkirHarianMobilEvents
+    data class NavigateBackSuccessAddParkirHarianMobil(val role: Role) :
+        CheckInOrCatatParkirHarianMobilEvents
+
+    data class ShowSnackBarErrorMessage(val message: String) : CheckInOrCatatParkirHarianMobilEvents
+    data class NavigateToPreviewImageScreen(val imageUrl: String) :
+        CheckInOrCatatParkirHarianMobilEvents
+
+    data object NavigateToSettingGps : CheckInOrCatatParkirHarianMobilEvents
 }
 
 sealed interface CheckInOrCatatParkirHarianMobilActions {
-    data object NavigateBack: CheckInOrCatatParkirHarianMobilActions
-    data object SubmitParking: CheckInOrCatatParkirHarianMobilActions
-    data class UpdateSelectedPenghuni(val selectedPenghuni: InfoPenghuniParking?): CheckInOrCatatParkirHarianMobilActions
-    data class UpdateSelectedConditionParking(val selectedConditionParking: ConditionParkingCar): CheckInOrCatatParkirHarianMobilActions
-    data class UpdateSelectedPaymentStatus(val selectedPaymentStatus: PaymentParkingStatus): CheckInOrCatatParkirHarianMobilActions
-    data class UpdateSelectedDate(val selectedDate: Long?, val typeDateTime: TypeDateTime): CheckInOrCatatParkirHarianMobilActions
-    data class UpdateSelectedTime(val selectedHourTime: Int?, val selectedMinuteTime: Int?, val typeDateTime: TypeDateTime): CheckInOrCatatParkirHarianMobilActions
+    data object NavigateBack : CheckInOrCatatParkirHarianMobilActions
+    data object SubmitParking : CheckInOrCatatParkirHarianMobilActions
+    data class UpdateSelectedPenghuni(val selectedPenghuni: InfoPenghuniParking?) :
+        CheckInOrCatatParkirHarianMobilActions
+
+    data class UpdateSelectedConditionParking(val selectedConditionParking: ConditionParkingCar) :
+        CheckInOrCatatParkirHarianMobilActions
+
+    data class UpdateSelectedPaymentStatus(val selectedPaymentStatus: PaymentParkingStatus) :
+        CheckInOrCatatParkirHarianMobilActions
+
+    data class UpdateSelectedDate(val selectedDate: Long?, val typeDateTime: TypeDateTime) :
+        CheckInOrCatatParkirHarianMobilActions
+
+    data class UpdateSelectedTime(
+        val selectedHourTime: Int?,
+        val selectedMinuteTime: Int?,
+        val typeDateTime: TypeDateTime
+    ) : CheckInOrCatatParkirHarianMobilActions
+
     data class OpenPicker(val picker: ActivePicker) : CheckInOrCatatParkirHarianMobilActions
     data object ClosePicker : CheckInOrCatatParkirHarianMobilActions
-    data object UpdatePermissionChange: CheckInOrCatatParkirHarianMobilActions
-    data object OpenGPSSetting: CheckInOrCatatParkirHarianMobilActions
-    data object TryAgainPrimary: CheckInOrCatatParkirHarianMobilActions
-    data object TryAgainGetLocation: CheckInOrCatatParkirHarianMobilActions
+    data object UpdatePermissionChange : CheckInOrCatatParkirHarianMobilActions
+    data object OpenGPSSetting : CheckInOrCatatParkirHarianMobilActions
+    data object TryAgainPrimary : CheckInOrCatatParkirHarianMobilActions
+    data object TryAgainGetLocation : CheckInOrCatatParkirHarianMobilActions
+    data object ShowExplanationDialogForLocation : CheckInOrCatatParkirHarianMobilActions
+    data object HideExplanationDialogForLocation : CheckInOrCatatParkirHarianMobilActions
+    data class PreviewImageZoneParking(val packageName: String) :
+        CheckInOrCatatParkirHarianMobilActions
 }
 
 @HiltViewModel
 class CheckInOrCatatParkirHarianMobilViewModel @Inject constructor(
-    private val tambahParkirHarianMobilUseCase: TambahParkirHarianMobilUseCase,
+    private val checkInParkirPenghuniUseCase: CheckInParkirPenghuniUseCase,
+    private val catatParkirManualAdminUseCase: CatatParkirManualAdminUseCase,
     private val getDataPrimaryInitialParkingCarUseCase: GetDataPrimaryInitialParkingCarUseCase,
     private val checkLocationAndGpsStatusUseCase: CheckLocationAndGpsStatusUseCase,
     private val observerParkingLocationValidationUseCase: ObserveParkingLocationValidationUseCase
-): ViewModel() {
+) : ViewModel() {
     val carNameState = TextFieldState()
     val carBrandState = TextFieldState()
     val numberPlateState = TextFieldState()
     val notesState = TextFieldState()
+
     private val _state = MutableStateFlow(CheckInOrCatatParkirHarianMobilUiState())
     val state = _state.asStateFlow()
 
@@ -75,27 +102,70 @@ class CheckInOrCatatParkirHarianMobilViewModel @Inject constructor(
     private var collectDataJob: Job? = null
     private var collectValidationJob: Job? = null
 
-
     init {
         initialLoad()
         observeValidationAndSync()
     }
 
-    fun onActions(actions: CheckInOrCatatParkirHarianMobilActions){
-        when(actions){
+    fun onActions(actions: CheckInOrCatatParkirHarianMobilActions) {
+        when (actions) {
             CheckInOrCatatParkirHarianMobilActions.NavigateBack -> navigateBack()
             CheckInOrCatatParkirHarianMobilActions.SubmitParking -> handleSubmitParking()
             CheckInOrCatatParkirHarianMobilActions.TryAgainPrimary -> initialLoad()
-            is CheckInOrCatatParkirHarianMobilActions.UpdateSelectedDate -> updateSelectedDate(actions.selectedDate, actions.typeDateTime)
-            is CheckInOrCatatParkirHarianMobilActions.UpdateSelectedTime -> updateSelectedTime(actions.selectedHourTime, actions.selectedMinuteTime, actions.typeDateTime)
-            is CheckInOrCatatParkirHarianMobilActions.UpdateSelectedPenghuni -> updateInfoPenghuniParking(actions.selectedPenghuni)
-            is CheckInOrCatatParkirHarianMobilActions.UpdateSelectedConditionParking -> updateSelectedConditionParking(actions.selectedConditionParking)
-            is CheckInOrCatatParkirHarianMobilActions.UpdateSelectedPaymentStatus -> updateSelectedPaymentStatus(actions.selectedPaymentStatus)
+            is CheckInOrCatatParkirHarianMobilActions.UpdateSelectedDate -> updateSelectedDate(
+                actions.selectedDate,
+                actions.typeDateTime
+            )
+
+            is CheckInOrCatatParkirHarianMobilActions.UpdateSelectedTime -> updateSelectedTime(
+                actions.selectedHourTime,
+                actions.selectedMinuteTime,
+                actions.typeDateTime
+            )
+
+            is CheckInOrCatatParkirHarianMobilActions.UpdateSelectedPenghuni -> updateInfoPenghuniParking(
+                actions.selectedPenghuni
+            )
+
+            is CheckInOrCatatParkirHarianMobilActions.UpdateSelectedConditionParking -> updateSelectedConditionParking(
+                actions.selectedConditionParking
+            )
+
+            is CheckInOrCatatParkirHarianMobilActions.UpdateSelectedPaymentStatus -> updateSelectedPaymentStatus(
+                actions.selectedPaymentStatus
+            )
+
             CheckInOrCatatParkirHarianMobilActions.OpenGPSSetting -> navigateToSettingGps()
             CheckInOrCatatParkirHarianMobilActions.UpdatePermissionChange -> checkLocationAndGpsStatus()
             CheckInOrCatatParkirHarianMobilActions.TryAgainGetLocation -> observeParkingLocationValidation()
             CheckInOrCatatParkirHarianMobilActions.ClosePicker -> closePicker()
             is CheckInOrCatatParkirHarianMobilActions.OpenPicker -> openPicker(actions.picker)
+            is CheckInOrCatatParkirHarianMobilActions.PreviewImageZoneParking -> navigateToPreviewImageScreen(
+                actions.packageName
+            )
+
+            CheckInOrCatatParkirHarianMobilActions.HideExplanationDialogForLocation -> showExplanationDialogForLocation()
+            CheckInOrCatatParkirHarianMobilActions.ShowExplanationDialogForLocation -> hideExplanationDialogForLocation()
+        }
+    }
+
+    private fun showExplanationDialogForLocation() {
+        _state.update { it.copy(isShowExplanationDialogForLocation = true) }
+    }
+
+    private fun hideExplanationDialogForLocation() {
+        _state.update { it.copy(isShowExplanationDialogForLocation = false) }
+    }
+
+    private fun navigateToPreviewImageScreen(packageName: String) {
+        viewModelScope.launch {
+            val drawableResId = R.drawable.denah_parkir
+            val drawableUriString = "android.resource://$packageName/$drawableResId"
+            _events.send(
+                CheckInOrCatatParkirHarianMobilEvents.NavigateToPreviewImageScreen(
+                    drawableUriString
+                )
+            )
         }
     }
 
@@ -112,6 +182,7 @@ class CheckInOrCatatParkirHarianMobilViewModel @Inject constructor(
     private fun closePicker() {
         _state.update { it.copy(activePicker = null) }
     }
+
     private fun updateSelectedPaymentStatus(selectedPaymentStatus: PaymentParkingStatus) {
         _state.update { it.copy(selectedPaymentStatus = selectedPaymentStatus) }
     }
@@ -120,24 +191,19 @@ class CheckInOrCatatParkirHarianMobilViewModel @Inject constructor(
         _state.update { it.copy(selectedStatusParking = selectedConditionParking) }
     }
 
-    private fun initialLoad(){
-        // 1. Load Data Primary
+    private fun initialLoad() {
         loadFirstData()
-
-        // 2. Check Status GPS & Location
-        val role = _state.value.role
-        if (role == Role.PENGHUNI){
-            checkLocationAndGpsStatus()
-        }
     }
 
-    private fun loadFirstData(){
+    private fun loadFirstData() {
         collectDataJob?.cancel()
         collectDataJob = viewModelScope.launch {
             _state.update { it.copy(isLoadingPage = true, loadError = null) }
 
             getDataPrimaryInitialParkingCarUseCase().collect { result ->
                 result.onSuccess { data ->
+                    val isFirstRoleLoad = _state.value.role == Role.EMPTY
+
                     _state.update {
                         it.copy(
                             isLoadingPage = false,
@@ -145,8 +211,13 @@ class CheckInOrCatatParkirHarianMobilViewModel @Inject constructor(
                             zonaParkiran = data.zonaParkiran,
                             role = data.role,
                             dataRolePenghuni = data.infoPenghuni,
-                            listDataPenghuni = data.listPenghuni
+                            listDataPenghuni = if (data.listPenghuni.isNotEmpty()) listOf(null) + data.listPenghuni else emptyList()
                         )
+                    }
+
+                    // Pemicu pengecekan lokasi jika role adalah PENGHUNI dan baru pertama kali dimuat
+                    if (data.role == Role.PENGHUNI && isFirstRoleLoad) {
+                        checkLocationAndGpsStatus()
                     }
                 }.onError { error ->
                     _state.update { it.copy(isLoadingPage = false, loadError = error.message) }
@@ -155,52 +226,57 @@ class CheckInOrCatatParkirHarianMobilViewModel @Inject constructor(
         }
     }
 
-    private fun checkLocationAndGpsStatus(){
+    private fun checkLocationAndGpsStatus() {
         viewModelScope.launch {
-            _state.update { it.copy(locationBannerState = LocationBannerState.LoadingPermissionOrGps) }
+            _state.update { it.copy(locationBannerState = LocationBannerState.CheckingPermissionAndGPS) }
 
             checkLocationAndGpsStatusUseCase()
                 .onSuccess { result ->
-                    _state.update {
-                        it.copy(
-                            hasLocationAccess = result.isPermissionGranted,
-                            hasGpsActive = result.isGpsEnabled
-                        )
-                    }
-
-                    if (result.isGpsEnabled && result.isPermissionGranted){
+                    if (result.isPermissionGranted && result.isGpsEnabled) {
                         observeParkingLocationValidation()
+                    } else {
+                        val bannerState = when {
+                            !result.isPermissionGranted && !result.isGpsEnabled -> LocationBannerState.BothDisabled
+                            !result.isPermissionGranted && result.isGpsEnabled -> LocationBannerState.PermissionDenied
+                            else -> LocationBannerState.GpsDisabled
+                        }
+                        _state.update { it.copy(locationBannerState = bannerState) }
                     }
-
                 }.onError { result ->
                     _state.update {
                         it.copy(
-                            locationBannerState = LocationBannerState.Error(result.message)
+                            locationBannerState = LocationBannerState.Error(
+                                result.message,
+                                TypeLocationBannerError.ERROR_CHECK_LOCATION_PERMISSION_AND_GPS_ACTIVATE
+                            )
                         )
                     }
                 }
         }
     }
 
-    private fun observeParkingLocationValidation(){
+    private fun observeParkingLocationValidation() {
         collectValidationJob?.cancel()
         collectValidationJob = viewModelScope.launch {
-            _state.update { it.copy(locationBannerState = LocationBannerState.Checking) }
+            _state.update { it.copy(locationBannerState = LocationBannerState.CheckingLocation) }
 
             observerParkingLocationValidationUseCase().collect { result ->
                 result.onSuccess { data ->
-                    val bannerState = when(data){
+                    val bannerState = when (data) {
                         is ParkingLocationValidation.AccuracyTooLow -> {
                             LocationBannerState.Error(
-                                message = $$"Sinyal GPS kurang presisi (±$${data.accuracyMeters.toInt()}m). Silakan coba di area yang lebih terbuka."
+                                message = "Sinyal GPS kurang presisi (±${data.accuracyMeters.toInt()}m). Silakan coba di area yang lebih terbuka.",
+                                typeError = TypeLocationBannerError.ERROR_OBSERVE_LOCATION
                             )
                         }
+
                         is ParkingLocationValidation.InsideRadius -> {
                             LocationBannerState.InsideRadius(
                                 distanceMeters = data.distanceMeters.toInt(),
                                 accuracyMeters = data.accuracyMeters.toInt()
                             )
                         }
+
                         is ParkingLocationValidation.OutsideRadius -> {
                             LocationBannerState.OutsideRadius(
                                 distanceMeters = data.distanceMeters.toInt(),
@@ -210,7 +286,45 @@ class CheckInOrCatatParkirHarianMobilViewModel @Inject constructor(
                     }
                     _state.update { it.copy(locationBannerState = bannerState) }
                 }.onError { error ->
-                    _state.update { it.copy(locationBannerState = LocationBannerState.Error(error.message)) }
+                    when (error) {
+                        DataError.LOCATION_PERMISSION_AND_GPS_DISABLED -> {
+                            _state.update { it.copy(locationBannerState = LocationBannerState.BothDisabled) }
+                            _events.send(
+                                CheckInOrCatatParkirHarianMobilEvents.ShowSnackBarErrorMessage(
+                                    error.message
+                                )
+                            )
+                        }
+
+                        DataError.LOCATION_PERMISSION_DENIED -> {
+                            _state.update { it.copy(locationBannerState = LocationBannerState.PermissionDenied) }
+                            _events.send(
+                                CheckInOrCatatParkirHarianMobilEvents.ShowSnackBarErrorMessage(
+                                    error.message
+                                )
+                            )
+                        }
+
+                        DataError.LOCATION_SERVICE_DISABLED -> {
+                            _state.update { it.copy(locationBannerState = LocationBannerState.GpsDisabled) }
+                            _events.send(
+                                CheckInOrCatatParkirHarianMobilEvents.ShowSnackBarErrorMessage(
+                                    error.message
+                                )
+                            )
+                        }
+
+                        else -> {
+                            _state.update {
+                                it.copy(
+                                    locationBannerState = LocationBannerState.Error(
+                                        error.message,
+                                        TypeLocationBannerError.ERROR_OBSERVE_LOCATION
+                                    )
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -256,7 +370,8 @@ class CheckInOrCatatParkirHarianMobilViewModel @Inject constructor(
 
     private fun updateInfoPenghuniParking(dataPenghuni: InfoPenghuniParking?) {
         val isError = dataPenghuni == null
-        val errorText = if (!isError) null else UiText.StringResource(R.string.please_selected_resident_parking_car)
+        val errorText =
+            if (!isError) null else UiText.StringResource(R.string.please_selected_resident_parking_car)
         _state.update {
             it.copy(
                 selectedPenghuni = dataPenghuni,
@@ -266,24 +381,47 @@ class CheckInOrCatatParkirHarianMobilViewModel @Inject constructor(
         }
     }
 
-    private fun updateSelectedTime(selectedHourTime: Int?, selectedMinuteTime: Int?, typeDateTime: TypeDateTime) {
-        when(typeDateTime){
+    private fun updateSelectedTime(
+        selectedHourTime: Int?,
+        selectedMinuteTime: Int?,
+        typeDateTime: TypeDateTime
+    ) {
+        when (typeDateTime) {
             TypeDateTime.WAKTU_MULAI -> {
-                _state.update { it.copy(selectedStartHour = selectedHourTime, selectedStartMinute = selectedMinuteTime, activePicker = null) }
+                _state.update {
+                    it.copy(
+                        selectedStartHour = selectedHourTime,
+                        selectedStartMinute = selectedMinuteTime,
+                        activePicker = null
+                    )
+                }
             }
+
             TypeDateTime.WAKTU_AKHIR -> {
-                _state.update { it.copy(selectedCompletionHour = selectedHourTime, selectedCompletionMinute = selectedMinuteTime, activePicker = null) }
+                _state.update {
+                    it.copy(
+                        selectedCompletionHour = selectedHourTime,
+                        selectedCompletionMinute = selectedMinuteTime,
+                        activePicker = null
+                    )
+                }
             }
         }
     }
 
     private fun updateSelectedDate(selectedDate: Long?, typeDateTime: TypeDateTime) {
-        when(typeDateTime){
+        when (typeDateTime) {
             TypeDateTime.WAKTU_MULAI -> {
                 _state.update { it.copy(selectedStartDate = selectedDate, activePicker = null) }
             }
+
             TypeDateTime.WAKTU_AKHIR -> {
-                _state.update { it.copy(selectedCompletionDate = selectedDate, activePicker = null) }
+                _state.update {
+                    it.copy(
+                        selectedCompletionDate = selectedDate,
+                        activePicker = null
+                    )
+                }
             }
         }
     }
@@ -291,7 +429,6 @@ class CheckInOrCatatParkirHarianMobilViewModel @Inject constructor(
     private fun handleSubmitParking() {
         val currentState = _state.value
 
-        // Validasi tambahan: Pastikan tombol memang aktif
         if (!currentState.isButtonSubmitEnabled || currentState.isButtonSubmitLoading) return
 
         when (currentState.role) {
@@ -301,72 +438,92 @@ class CheckInOrCatatParkirHarianMobilViewModel @Inject constructor(
         }
     }
 
-    private fun executeAdminCatatParkir(){
+    private fun executeAdminCatatParkir() {
+        viewModelScope.launch {
+            _state.update { it.copy(isButtonSubmitLoading = true) }
 
+            val currentState = _state.value
+
+            if (currentState.zonaParkiran != null) {
+
+                val idZonaParkir = currentState.zonaParkiran.idZonaParkir
+                val dataParking = DataParking(
+                    numberPlate = currentState.numberPlate,
+                    carBrand = currentState.carBrand,
+                    carName = currentState.carName,
+                    notes = currentState.notes
+                )
+
+                catatParkirManualAdminUseCase(
+                    idZonaParkir = idZonaParkir,
+                    infoPenghuniSelected = currentState.selectedPenghuni,
+                    dataParking = dataParking,
+                    startTimestamp = currentState.startTimestamp,
+                    completionTimestamp = currentState.completionTimestamp,
+                    totalCost = currentState.totalCost,
+                    parkingStatusCondition = currentState.selectedStatusParking,
+                    paymentStatusSelected = currentState.selectedPaymentStatus
+                ).onSuccess {
+                    _state.update { it.copy(isButtonSubmitLoading = false) }
+                    _events.send(
+                        CheckInOrCatatParkirHarianMobilEvents.NavigateBackSuccessAddParkirHarianMobil(
+                            Role.ADMIN
+                        )
+                    )
+                }.onError { error ->
+                    _state.update { it.copy(isButtonSubmitLoading = false) }
+                    _events.send(
+                        CheckInOrCatatParkirHarianMobilEvents.ShowSnackBarErrorMessage(
+                            error.message
+                        )
+                    )
+                }
+            } else {
+                _state.update { it.copy(isButtonSubmitLoading = false) }
+                _events.send(CheckInOrCatatParkirHarianMobilEvents.ShowSnackBarErrorMessage("Zona Parkiran tidak ditemukan"))
+            }
+        }
     }
 
-    private fun executePenghuniCheckIn(){
+    private fun executePenghuniCheckIn() {
+        viewModelScope.launch {
+            _state.update { it.copy(isButtonSubmitLoading = true) }
 
-    }
-    private fun submitParking() {
-//        viewModelScope.launch {
-//            _state.update { it.copy(isButtonSubmitLoading = true) }
-//
-//            val selectedParkingZone = _state.value.selectedZoneParking
-//            val userName = _state.value.userName
-//            val numberPlate = _state.value.numberPlate
-//            val carBrand = _state.value.carBrand
-//            val carName = _state.value.carName
-//            val notes = _state.value.notes
-//            val startDate = _state.value.selectedStartDate
-//            val completionDate = _state.value.selectedCompletionDate
-//            val totalCost = _state.value.totalCost
-//
-//            if (selectedParkingZone == null) {
-//                _state.update { it.copy(isButtonSubmitLoading = false) }
-//                _events.send(CheckInOrCatatParkirHarianMobilEvents.ShowSnackBarErrorMessage("Pilih Zona Parkir Terlebih Dahulu"))
-//                return@launch
-//            }
-//
-//            if (userName.isEmpty() || numberPlate.isEmpty() || carBrand.isEmpty() || carName.isEmpty()) {
-//                _state.update { it.copy(isButtonSubmitLoading = false) }
-//                _events.send(CheckInOrCatatParkirHarianMobilEvents.ShowSnackBarErrorMessage("Semua data harus diisi"))
-//                return@launch
-//            }
-//
-//            if (startDate == null || completionDate == null) {
-//                _state.update { it.copy(isButtonSubmitLoading = false) }
-//                _events.send(CheckInOrCatatParkirHarianMobilEvents.ShowSnackBarErrorMessage("Semua tanggal harus diisi"))
-//                return@launch
-//            }
-//
-//            val dataPrimary = DataParking(
-//                numberPlate = numberPlate,
-//                carBrand = carBrand,
-//                carName = carName,
-//                notes = notes
-//            )
-//
-//            val infoPenghuniParking = InfoPenghuniParking(
-//                idPemakai = TODO() ,
-//                namaPemakai = TODO(),
-//                kamarPemakai = TODO()
-//            )
-//
-//            tambahParkirHarianMobilUseCase(
-//                idZonaParkir = selectedParkingZone.idZonaParkir,
-//                startDate = startDate,
-//                completionDate = completionDate,
-//                totalCost = totalCost
-//            ).onSuccess {
-//                _state.update { it.copy(isButtonSubmitLoading = false) }
-//                _events.send(CheckInOrCatatParkirHarianMobilEvents.NavigateBackSuccessAddParkirHarianMobil)
-//            }.onError { result ->
-//                _state.update { it.copy(isButtonSubmitLoading = false) }
-//                _events.send(CheckInOrCatatParkirHarianMobilEvents.ShowSnackBarErrorMessage(result.message))
-//            }
-//
-//        }
+            val currentState = _state.value
+            if (currentState.zonaParkiran != null) {
+                val idZonaParkir = currentState.zonaParkiran.idZonaParkir
+                val dataParking = DataParking(
+                    numberPlate = currentState.numberPlate,
+                    carBrand = currentState.carBrand,
+                    carName = currentState.carName,
+                    notes = currentState.notes
+                )
+
+                checkInParkirPenghuniUseCase(
+                    idZonaParkir = idZonaParkir,
+                    infoPenghuni = currentState.dataRolePenghuni,
+                    dataParking = dataParking,
+                ).onSuccess {
+                    _state.update { it.copy(isButtonSubmitLoading = false) }
+                    _events.send(
+                        CheckInOrCatatParkirHarianMobilEvents.NavigateBackSuccessAddParkirHarianMobil(
+                            Role.PENGHUNI
+                        )
+                    )
+                }.onError { error ->
+                    _state.update { it.copy(isButtonSubmitLoading = false) }
+                    _events.send(
+                        CheckInOrCatatParkirHarianMobilEvents.ShowSnackBarErrorMessage(
+                            error.message
+                        )
+                    )
+                }
+
+            } else {
+                _state.update { it.copy(isButtonSubmitLoading = false) }
+                _events.send(CheckInOrCatatParkirHarianMobilEvents.ShowSnackBarErrorMessage("Zona Parkiran tidak ditemukan"))
+            }
+        }
     }
 
     private fun navigateBack() {
@@ -374,5 +531,4 @@ class CheckInOrCatatParkirHarianMobilViewModel @Inject constructor(
             _events.send(CheckInOrCatatParkirHarianMobilEvents.NavigateBack)
         }
     }
-
 }

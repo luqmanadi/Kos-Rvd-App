@@ -3,6 +3,8 @@ package com.kosrvd.app.core.di
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.dataStore
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationServices
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -173,6 +175,14 @@ abstract class CoreModule {
                     dns(dns)
                 }
             })
+        }
+
+        @Provides
+        @Singleton
+        fun provideFusedLocationProviderClient(
+            @ApplicationContext context: Context
+        ): FusedLocationProviderClient {
+            return LocationServices.getFusedLocationProviderClient(context)
         }
     }
 }

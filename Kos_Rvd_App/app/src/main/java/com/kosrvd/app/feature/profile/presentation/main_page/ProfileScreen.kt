@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,11 +53,15 @@ fun ProfileScreen(
         }
 
         profileUiState.loadError != null -> {
-            ErrorCard(
-                onRetry = { profileActions(ProfileActions.TryAgain) },
-                modifier = Modifier
+            val scrollState = rememberScrollState()
+            Box(Modifier.fillMaxSize()){
+                ErrorCard(
+                    onRetry = { profileActions(ProfileActions.TryAgain) },
+                    modifier = Modifier.verticalScroll(scrollState).align(Alignment.Center),
+                    message = profileUiState.loadError
+                )
 
-            )
+            }
         }
 
         else -> {

@@ -5,17 +5,19 @@ import com.google.firebase.Timestamp
 
 @Keep
 data class TambahParkirHarianMobil(
-    val idZonaParkir: String,
-    val userName: String,
-    val zoneName: String,
-    val numberPlate: String,
-    val carBrand: String,
-    val carName: String,
-    val cancelledStatus: Boolean,
-    val notes: String?,
-    val startDate: Timestamp,
-    val completionDate: Timestamp,
-    val proofOfPayment: String?,
-    val paymentStatus: String,
-    val totalCost: Long
+    val idZonaParkir: String = "",
+    val idPemakai: String = "",
+    val namaPemakai: String = "",
+    val kamarPemakai: String = "",
+    val numberPlate: String = "",
+    val carBrand: String = "",
+    val carName: String = "",
+    val notes: String = "",
+    val notesRejected: String = "",
+    val startDate: Timestamp = Timestamp.now(),
+    val completionDate: Timestamp? = null,
+    val parkingStatus: String = "",
+    val paymentStatus: String = "",
+    val totalCost: Long? = null,
+    val createdByRole: String = ""
 )

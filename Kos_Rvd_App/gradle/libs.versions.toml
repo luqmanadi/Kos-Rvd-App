@@ -30,6 +30,7 @@ material3 = "1.5.0-alpha26"
 minSdk = "24"
 navigationCompose = "2.9.8"
 okhttpDnsoverhttps = "5.4.0"
+playServicesLocation = "21.4.0"
 targetSdk = "37"
 uiTextGoogleFonts = "1.12.0"
 window = "1.5.1"
@@ -37,6 +38,7 @@ windowCore = "1.5.1"
 exifinterface = "1.4.2"
 uiGraphics = "1.12.0"
 firebaseCrashlytics = "3.0.7"
+material3Version = "1.4.0"
 
 
 [libraries]
@@ -92,6 +94,8 @@ firebase-appcheck-debug = { group = "com.google.firebase", name = "firebase-appc
 okhttp-dnsoverhttps = { module = "com.squareup.okhttp3:okhttp-dnsoverhttps", version.ref = "okhttpDnsoverhttps" }
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics", version.ref = "uiGraphics" }
+androidx-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3Version" }
+play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
 
 [bundles]
 ktor = [

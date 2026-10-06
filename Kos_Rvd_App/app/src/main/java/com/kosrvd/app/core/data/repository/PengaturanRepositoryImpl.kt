@@ -18,6 +18,14 @@ import javax.inject.Inject
 class PengaturanRepositoryImpl @Inject constructor(
     private val db: FirebaseFirestore
 ): PengaturanRepository {
+    override suspend fun updateAutoReminderPayParking(useAutoReminder: Boolean): Result<Unit, DataError> {
+        return safeCall {
+            db.collection(Constant.PENGATURAN_COLLECTION)
+                .document(Constant.OTOMATISASI_DOC)
+                .update(Constant.USE_AUTO_REMINDER_PAY_PARKING_FIELD, useAutoReminder)
+                .await()
+        }
+    }
     override suspend fun getPengaturanTagihan(): Result<Otomatisasi, DataError> {
         return safeCall {
             db.collection(Constant.PENGATURAN_COLLECTION)

@@ -96,7 +96,9 @@ fun DetailAkunScreen(
                     DetailAkunLoadingContent()
                 }
                 detailAkunUiState.loadError != null -> {
+                    val scrollState = rememberScrollState()
                     ErrorCard(
+                        modifier = Modifier.verticalScroll(scrollState).align(Alignment.Center),
                         message = detailAkunUiState.loadError,
                         onRetry = { detailAkunActions(DetailAkunActions.TryAgain(idAkun)) }
                     )

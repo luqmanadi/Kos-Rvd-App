@@ -13,7 +13,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
@@ -25,10 +27,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kosrvd.app.R
 import com.kosrvd.app.core.presentation.designsystem.component.card.DataEmptyCard
 import com.kosrvd.app.core.presentation.designsystem.component.card.ErrorCard
+import com.kosrvd.app.core.presentation.designsystem.theme.KosRvdAppTheme
 import com.kosrvd.app.core.presentation.utils.shimmerEffect
 import com.kosrvd.app.feature.billing.presentation.components.ItemTagihanCard
 import com.kosrvd.app.feature.billing.presentation.models.TagihanGroupUi
@@ -136,7 +140,9 @@ private fun TabContent(
         }
 
         tabState.loadError != null -> {
+            val scrollState = rememberScrollState()
             ErrorCard(
+                modifier = Modifier.verticalScroll(scrollState),
                 message = tabState.loadError,
                 onRetry = { listTagihanAction(ListTagihanActions.TryAgain) }
             )
@@ -152,7 +158,9 @@ private fun TabContent(
         }
 
         else -> {
+            val scrollState = rememberScrollState()
             DataEmptyCard(
+                modifier = Modifier.verticalScroll(scrollState),
                 title = when (selectedTab) {
                     0 -> stringResource(R.string.empty_bill_not_pay_off)
                     1 -> stringResource(R.string.empty_verified_bill)
@@ -225,5 +233,24 @@ private fun LoadingListTagihan(
                 )
             }
         }
+    }
+}
+
+@Preview(showSystemUi = true)
+@Composable
+private fun ListTagihanScreenPreview() {
+    KosRvdAppTheme {
+        ListTagihanScreen(
+            listTagihanAction = {},
+            listTagihanUiState = ListTagihanUiState(
+                listTagihanBelumLunasUi = TabTagihanUi(
+                    loadError = "Error",
+                    isLoading = false
+                ),
+                listTagihanMenungguVerifikasiUi = TabTagihanUi(),
+                listTagihanLunasUi = TabTagihanUi(),
+                selectedTab = 0
+            )
+        )
     }
 }

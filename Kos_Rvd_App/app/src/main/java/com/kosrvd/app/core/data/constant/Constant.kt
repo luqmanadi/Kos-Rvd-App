@@ -38,9 +38,11 @@ object Constant {
     const val TAG_PENGHUNI_REPO = "RepoPenghuni"
 
     // Name Field
+    const val ID_PEMAKAI_FIELD = "idPemakai"
     const val SLOT_DIPAKAI_OLEH_TAMU_HOMESTAY = "slotDipakaiOlehTamuHomestay"
     const val INFO_PEMAKAI_ID_AKUN_FIELD = "infoPemakai.idAkun"
     const val USE_AUTO_REMINDER_FIELD = "useAutoReminder"
+    const val USE_AUTO_REMINDER_PAY_PARKING_FIELD = "useAutoReminderPayParking"
     const val USE_GENERATE_OTOMATIS_FIELD = "useGenerateOtomatis"
     const val NAME_FIELD = "name"
     const val PHONE_NUMBER_FIELD = "dataPenghuni.phoneNumber"
@@ -92,6 +94,8 @@ object Constant {
     const val PEMAKAIAN_ALAT_ELEKTRONIK_BULANAN_FIELD = "pemakaianAlatElektronikBulanan"
     const val PEMAKAIAN_PARKIR_MOBIL_BULANAN_FIELD = "pemakaianParkirMobilBulanan"
     const val PAYMENT_METHOD = "paymentMethod"
+    const val PARKING_STATUS_FIELD = "parkingStatus"
+    const val TOTAL_COST_FIELD = "totalCost"
 
 
     // Name Value
@@ -104,6 +108,9 @@ object Constant {
     const val KOSONG = "Kosong"
 
     // Name Constant
+    const val PARKING_LATITUDE = -6.999222116165956
+    const val PARKING_LONGITUDE = 110.34059296776414
+    const val PARKING_RADIUS = 60.0
     const val WHATSAPP_ADMIN = "6287765639888"
     const val MAPS_KOS_RVD = "https://maps.app.goo.gl/FpEKExseQQftdDcw5"
     const val MENUNGGU_VERIFIKASI = "Menunggu Verifikasi"
@@ -122,6 +129,12 @@ object Constant {
     const val DIBATALKAN = "Dibatalkan"
     const val TYPE_NOTIFICATION_PARKIR_HARIAN = "PARKIR_HARIAN"
     const val TYPE_NOTIFICATION_PARKIR_BULANAN = "PARKIR_BULANAN"
+    const val SEDANG_PARKIR = "Sedang Parkir"
+    const val SELESAI_PARKIR = "Selesai Parkir"
+    const val BELUM_BAYAR = "Belum Bayar"
+    const val SUDAH_BAYAR = "Sudah Bayar"
+    const val DITOLAK = "Ditolak"
+    const val TIDAK_BERLAKU = "Tidak Berlaku"
 
     // Get Key NavControl
     const val DELETE_TAGIHAN_KEY = "DeleteTagihan"
@@ -151,6 +164,8 @@ object Constant {
     const val UPDATE_BIAYA_BULANAN_KEY = "UpdateBiayaBulanan"
     const val UPDATE_BIAYA_HARIAN_KEY = "UpdateBiayaHarian"
     const val ADD_PARKIR_HARIAN_KEY = "AddParkirHarian"
+    const val CATAT_PARKIR_HARIAN_KEY = "CatatParkirHarian"
+    const val CHECK_IN_PARKIR_HARIAN_KEY = "CheckInParkirHarian"
     const val REMOVE_PARKIR_HARIAN_KEY = "RemoveParkirHarian"
     const val SUCCESS_UPLOAD_PROOF_OF_PAYMENT_PARKIR_HARIAN_KEY = "SuccessUploadProofOfPaymentParkirH"
     const val CANCEL_PARKIR_HARIAN_KEY = "CancelParkirHarian"

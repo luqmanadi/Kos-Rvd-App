@@ -1,4 +1,4 @@
-package com.kosrvd.app.feature.parking.parkir_harian_mobil.presentation.tambah_parkir_harian_mobil
+package com.kosrvd.app.feature.parking.parkir_harian_mobil.presentation.check_in_or_catat_parkir_harian_mobil
 
 import androidx.compose.runtime.Immutable
 import com.google.firebase.Timestamp
@@ -14,7 +14,6 @@ import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.utils.DateTimeU
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.domain.utils.PaymentParkingStatus
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.model.ZonaParkiran
 import java.util.concurrent.TimeUnit
-import kotlin.comparisons.maxOf
 
 @Immutable
 data class CheckInOrCatatParkirHarianMobilUiState(
@@ -31,9 +30,8 @@ data class CheckInOrCatatParkirHarianMobilUiState(
     val selectedCompletionDate: Long? = null,
     val selectedCompletionHour: Int? = null,
     val selectedCompletionMinute: Int? = null,
-    val completionTimeError: String? = null,
     // selected Penghuni
-    val listDataPenghuni: List<InfoPenghuniParking> = emptyList(),
+    val listDataPenghuni: List<InfoPenghuniParking?> = emptyList(),
     val selectedPenghuni: InfoPenghuniParking? = null,
     val selectedPenghuniError: UiText? = null,
     val isSelectedPenghuniError: Boolean = false,
@@ -54,14 +52,12 @@ data class CheckInOrCatatParkirHarianMobilUiState(
     // selected for admin
     val selectedStatusParking: ConditionParkingCar? = null,
     val selectedPaymentStatus: PaymentParkingStatus? = null,
-    // permission for penghuni
-    val hasLocationAccess: Boolean = false,
-    val hasGpsActive: Boolean = false,
     // Status Banner Location
-    val locationBannerState: LocationBannerState = LocationBannerState.LoadingPermissionOrGps,
+    val locationBannerState: LocationBannerState = LocationBannerState.CheckingPermissionAndGPS,
     val maxRadiusMeters: Int = ParkingLocationConfigProvider.kosRvd.radiusMeters.toInt(),
     // dialog show condition
     val activePicker: ActivePicker? = null,
+    val isShowExplanationDialogForLocation: Boolean = false,
 ){
     // Computed Property: Timestamp Hasil Combine
     val startTimestamp: Timestamp?
@@ -102,6 +98,8 @@ data class CheckInOrCatatParkirHarianMobilUiState(
         get() {
             if (isLoadingPage || isButtonSubmitLoading) return false
 
+            if (zonaParkiran != null && zonaParkiran.isPenuh) return false
+
             val isFormFilled = numberPlate.isNotBlank() && !isNumberPlateError &&
                     carBrand.isNotBlank() && !isCarBrandError &&
                     carName.isNotBlank() && !isCarNameError
@@ -115,7 +113,7 @@ data class CheckInOrCatatParkirHarianMobilUiState(
 
                     when (selectedStatusParking) {
                         ConditionParkingCar.CAR_PARKED -> {
-                            isPenghuniValid && isPaymentValid && startTimestamp != null
+                            isPenghuniValid && startTimestamp != null
                         }
                         ConditionParkingCar.CAR_EXIT -> {
                             val isTimeValid = startTimestamp != null && completionTimestamp != null &&
@@ -141,29 +139,29 @@ data class CheckInOrCatatParkirHarianMobilUiState(
             val start = startTimestamp?.toDate()?.time
             val end = completionTimestamp?.toDate()?.time
 
-            return when {
-                start != null && end != null -> {
-                    if (end <= start) {
-                        "Waktu Keluar Harus Lebih Lambat"
-                    } else {
-                        val diffMillis = end - start
-                        val totalMinutes = TimeUnit.MILLISECONDS.toMinutes(diffMillis)
-                        val totalHours = TimeUnit.MILLISECONDS.toHours(diffMillis)
-                        val days = totalHours / 24
-                        val remainingHours = totalHours % 24
-                        val remainingMinutes = totalMinutes % 60
+            if (start == null || end == null) return "Belum Lengkap"
+            if (end <= start) return "Waktu Invalid"
 
-                        when {
-                            days > 0 -> "$days Hari $remainingHours Jam $remainingMinutes Menit"
-                            totalHours > 0 -> "$totalHours Jam $remainingMinutes Menit"
-                            else -> "$totalMinutes Menit"
-                        }
-                    }
-                }
-                start == null && end == null -> "Tanggal & Waktu Belum Lengkap"
-                start == null -> "Tanggal & Waktu Masuk Belum Lengkap"
-                else -> "Tanggal & Waktu Keluar Belum Lengkap"
+            val diffMillis = end - start
+            val totalMinutes = TimeUnit.MILLISECONDS.toMinutes(diffMillis)
+            val totalHours = TimeUnit.MILLISECONDS.toHours(diffMillis)
+            val days = totalHours / 24
+            val remainingHours = totalHours % 24
+            val remainingMinutes = totalMinutes % 60
+
+            return when {
+                days > 0 -> "$days Hari $remainingHours Jam $remainingMinutes Menit"
+                totalHours > 0 -> "$totalHours Jam $remainingMinutes Menit"
+                else -> "$totalMinutes Menit"
             }
+        }
+
+    // Helper Boolean untuk Mengontrol Warna Teks di UI
+    val isDurationValid: Boolean
+        get() {
+            val start = startTimestamp?.toDate()?.time
+            val end = completionTimestamp?.toDate()?.time
+            return start != null && end != null && end > start
         }
 
     // 3. Kalkulasi Total Biaya (Mengembalikan Long? untuk Simpan ke Database)
@@ -190,15 +188,21 @@ data class CheckInOrCatatParkirHarianMobilUiState(
 
 }
 
+enum class TypeLocationBannerError {
+    ERROR_CHECK_LOCATION_PERMISSION_AND_GPS_ACTIVATE,
+    ERROR_OBSERVE_LOCATION
+}
 
+
+@Immutable
 sealed interface LocationBannerState {
     data object Hidden : LocationBannerState
-    data object LoadingPermissionOrGps : LocationBannerState
+    data object CheckingPermissionAndGPS : LocationBannerState
     data object BothDisabled : LocationBannerState      // Gambar 30, 31
     data object PermissionDenied : LocationBannerState  // Izin Apps Mati
     data object GpsDisabled : LocationBannerState       // GPS HP Mati
-    data object Checking : LocationBannerState          // Gambar 28 (Loading Lokasi)
+    data object CheckingLocation : LocationBannerState          // Gambar 28 (Loading Lokasi)
     data class InsideRadius(val distanceMeters: Int, val accuracyMeters: Int) : LocationBannerState // Gambar 29
     data class OutsideRadius(val distanceMeters: Int, val accuracyMeters: Int) : LocationBannerState // Gambar 26, 27
-    data class Error(val message: String) : LocationBannerState // Untuk Retry
+    data class Error(val message: String, val typeError: TypeLocationBannerError) : LocationBannerState // Untuk Retry
 }

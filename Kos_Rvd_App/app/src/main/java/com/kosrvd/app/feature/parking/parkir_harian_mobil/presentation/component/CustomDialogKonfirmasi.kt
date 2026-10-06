@@ -16,9 +16,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.LocalParking
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.PinDrop
+import androidx.compose.material.icons.outlined.Radar
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -43,8 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kosrvd.app.R
+import com.kosrvd.app.core.data.constant.Constant
 import com.kosrvd.app.core.presentation.designsystem.component.button.ActionButton
-import com.kosrvd.app.core.presentation.designsystem.component.button.ActionTonalButton
+import com.kosrvd.app.core.presentation.designsystem.component.button.ActionOutlineButton
 import com.kosrvd.app.core.presentation.designsystem.theme.KosRvdAppTheme
 
 @Composable
@@ -60,6 +65,7 @@ fun DialogKonfirmasiKeluarkanMobil(
     modifier: Modifier = Modifier,
     isLoadingButton: Boolean = false,
     buttonCancelEnabled: Boolean = true,
+    parkingStatus: String
 ) {
     ParkingConfirmationDialogBase(
         modifier = modifier,
@@ -81,7 +87,8 @@ fun DialogKonfirmasiKeluarkanMobil(
         onConfirm = onConfirm,
         onDismiss = onDismiss,
         isLoadingButton = isLoadingButton,
-        buttonCancelEnabled = buttonCancelEnabled
+        buttonCancelEnabled = buttonCancelEnabled,
+        parkingStatus = parkingStatus
     )
 }
 
@@ -98,11 +105,17 @@ fun DialogKonfirmasiSudahBayar(
     modifier: Modifier = Modifier,
     isLoadingButton: Boolean = false,
     buttonCancelEnabled: Boolean = true,
+    parkingStatus: String
 ) {
+    val description = if (parkingStatus == Constant.SEDANG_PARKIR) {
+        stringResource(R.string.desc_dialog_konfirmasi_sudah_bayar_sedang_parkir)
+    } else {
+        stringResource(R.string.desc_dialog_konfirmasi_sudah_bayar_selesai_parkir)
+    }
     ParkingConfirmationDialogBase(
         modifier = modifier,
         title = stringResource(R.string.title_dialog_konfirmasi_sudah_bayar),
-        description = stringResource(R.string.desc_dialog_konfirmasi_sudah_bayar),
+        description = description,
         headerIcon = Icons.Filled.Verified,
         statusRow1Icon = Icons.Outlined.Payments,
         statusRow1IconTint = MaterialTheme.colorScheme.primary,
@@ -119,12 +132,161 @@ fun DialogKonfirmasiSudahBayar(
         onConfirm = onConfirm,
         onDismiss = onDismiss,
         isLoadingButton = isLoadingButton,
-        buttonCancelEnabled = buttonCancelEnabled
+        buttonCancelEnabled = buttonCancelEnabled,
+        parkingStatus = parkingStatus
     )
+}
+
+
+@Composable
+fun LocationExplanationDialog(
+    modifier: Modifier = Modifier,
+    maxRadius: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val annotatedRow1 = buildAnnotatedString {
+        append(stringResource(R.string.bullet_location_1_prefix))
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)) {
+            append(stringResource(R.string.bullet_location_1_highlight))
+        }
+        append(stringResource(R.string.bullet_location_1_suffix, maxRadius))
+    }
+
+    val annotatedRow2 = buildAnnotatedString {
+        append(stringResource(R.string.bullet_location_2_prefix))
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)) {
+            append(stringResource(R.string.bullet_location_2_highlight, maxRadius))
+        }
+        append(stringResource(R.string.bullet_location_2_suffix))
+    }
+
+    val annotatedRow3 = buildAnnotatedString {
+        append(stringResource(R.string.bullet_location_3_prefix))
+        append(" ")
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)) {
+            append(stringResource(R.string.bullet_location_3_highlight))
+        }
+        append(" ")
+        append(stringResource(R.string.bullet_location_3_suffix))
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = true
+        )
+    ) {
+        Card(
+            shape = RoundedCornerShape(24.dp),
+            modifier = modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Header Icon
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MyLocation,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Title
+                Text(
+                    text = stringResource(R.string.title_dialog_location_explanation),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Description
+                Text(
+                    text = stringResource(R.string.desc_dialog_location_explanation),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Status Info Box
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        BulletInfoRow(
+                            icon = Icons.Outlined.PinDrop,
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            text = annotatedRow1
+                        )
+                        BulletInfoRow(
+                            icon = Icons.Outlined.Radar,
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            text = annotatedRow2
+                        )
+                        BulletInfoRow(
+                            icon = Icons.Filled.VerifiedUser,
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            text = annotatedRow3
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Bottom Action Buttons Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ActionOutlineButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = onDismiss,
+                        text = stringResource(R.string.cancel),
+                        shape = RoundedCornerShape(24.dp),
+                        height = 48.dp
+                    )
+                    ActionButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = onConfirm,
+                        text = stringResource(R.string.permission_granted),
+                        shape = RoundedCornerShape(24.dp),
+                        height = 48.dp,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
 private fun ParkingConfirmationDialogBase(
+    parkingStatus: String,
     title: String,
     description: String,
     headerIcon: ImageVector,
@@ -148,17 +310,21 @@ private fun ParkingConfirmationDialogBase(
 ) {
     val annotatedRow1 = buildAnnotatedString {
         append(statusRow1Prefix)
+        append(" ")
         withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = statusRow1HighlightColor)) {
             append(statusRow1Highlight)
         }
+        append(" ")
         append(statusRow1Suffix)
     }
 
     val annotatedRow2 = buildAnnotatedString {
         append(stringResource(R.string.bullet_common_2_prefix))
+        append(" ")
         withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)) {
             append(stringResource(R.string.bullet_common_2_highlight))
         }
+        append(" ")
         append(stringResource(R.string.bullet_common_2_suffix))
     }
 
@@ -173,7 +339,7 @@ private fun ParkingConfirmationDialogBase(
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
-            dismissOnBackPress = !isLoadingButton && buttonCancelEnabled,
+            dismissOnBackPress = false,
             dismissOnClickOutside = false,
             usePlatformDefaultWidth = true
         )
@@ -194,7 +360,7 @@ private fun ParkingConfirmationDialogBase(
                     modifier = Modifier
                         .size(64.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -243,16 +409,18 @@ private fun ParkingConfirmationDialogBase(
                             iconTint = statusRow1IconTint,
                             text = annotatedRow1
                         )
-                        BulletInfoRow(
-                            icon = Icons.Outlined.EventAvailable,
-                            iconTint = MaterialTheme.colorScheme.primary,
-                            text = annotatedRow2
-                        )
-                        BulletInfoRow(
-                            icon = Icons.Filled.LocalParking,
-                            iconTint = MaterialTheme.colorScheme.primary,
-                            text = annotatedRow3
-                        )
+                        if (parkingStatus != Constant.SELESAI_PARKIR){
+                            BulletInfoRow(
+                                icon = Icons.Outlined.EventAvailable,
+                                iconTint = MaterialTheme.colorScheme.primary,
+                                text = annotatedRow2
+                            )
+                            BulletInfoRow(
+                                icon = Icons.Filled.LocalParking,
+                                iconTint = MaterialTheme.colorScheme.primary,
+                                text = annotatedRow3
+                            )
+                        }
                     }
                 }
 
@@ -308,7 +476,7 @@ private fun ParkingConfirmationDialogBase(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    ActionTonalButton(
+                    ActionOutlineButton(
                         modifier = Modifier.weight(1f),
                         onClick = onDismiss,
                         text = stringResource(R.string.cancel),
@@ -359,7 +527,7 @@ private fun BulletInfoRow(
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, showSystemUi = true)
 @Composable
 private fun DialogKonfirmasiKeluarkanMobilPreview() {
     KosRvdAppTheme {
@@ -371,12 +539,13 @@ private fun DialogKonfirmasiKeluarkanMobilPreview() {
             carBrand = "Toyota",
             carName = "Avanza",
             onConfirm = {},
-            onDismiss = {}
+            onDismiss = {},
+            parkingStatus = Constant.SEDANG_PARKIR
         )
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, showSystemUi = true)
 @Composable
 private fun DialogKonfirmasiSudahBayarPreview() {
     KosRvdAppTheme {
@@ -387,6 +556,19 @@ private fun DialogKonfirmasiSudahBayarPreview() {
             numberPlate = "H 1234 AB",
             carBrand = "Toyota",
             carName = "Avanza",
+            onConfirm = {},
+            onDismiss = {},
+            parkingStatus = Constant.SELESAI_PARKIR
+        )
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun DialogLocationExplanationPreview() {
+    KosRvdAppTheme {
+        LocationExplanationDialog(
+            maxRadius = 100,
             onConfirm = {},
             onDismiss = {}
         )
