@@ -8,6 +8,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -21,20 +22,20 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationSource
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -51,13 +52,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -102,9 +100,7 @@ import com.kosrvd.app.feature.parking.parkir_harian_mobil.presentation.component
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.presentation.component.StatusPembayaranParkingCard
 import com.kosrvd.app.feature.parking.parkir_harian_mobil.presentation.component.TarifParkirCard
 import com.kosrvd.app.feature.parking.zona_parkiran_mobil.domain.model.ZonaParkiran
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
+
 
 @Composable
 fun CheckInOrCatatParkirHarianMobilScreen(
@@ -443,6 +439,7 @@ private fun PenghuniContent(
                     TypeLocationBannerError.ERROR_CHECK_LOCATION_PERMISSION_AND_GPS_ACTIVATE -> {
                         onRetryCheckPermissionAndGps()
                     }
+
                     TypeLocationBannerError.ERROR_OBSERVE_LOCATION -> {
                         onRetryObserveLocation()
                     }
@@ -520,7 +517,11 @@ private fun AdminContent(
         ConditionParkingSegmentedButton(
             selectedStatus = uiState.selectedStatusParking,
             onStatusSelected = { status ->
-                onActions(CheckInOrCatatParkirHarianMobilActions.UpdateSelectedConditionParking(status))
+                onActions(
+                    CheckInOrCatatParkirHarianMobilActions.UpdateSelectedConditionParking(
+                        status
+                    )
+                )
             }
         )
         // 5. Section Form Dinamis dengan Animasi Halus
@@ -544,8 +545,20 @@ private fun AdminContent(
                             title = stringResource(R.string.enter_time),
                             dateFormat = uiState.selectedStartDateFormat,
                             timeFormat = uiState.selectedStartTimeFormat,
-                            onDateClick = { onActions(CheckInOrCatatParkirHarianMobilActions.OpenPicker(ActivePicker.START_DATE)) },
-                            onTimeClick = { onActions(CheckInOrCatatParkirHarianMobilActions.OpenPicker(ActivePicker.START_TIME)) }
+                            onDateClick = {
+                                onActions(
+                                    CheckInOrCatatParkirHarianMobilActions.OpenPicker(
+                                        ActivePicker.START_DATE
+                                    )
+                                )
+                            },
+                            onTimeClick = {
+                                onActions(
+                                    CheckInOrCatatParkirHarianMobilActions.OpenPicker(
+                                        ActivePicker.START_TIME
+                                    )
+                                )
+                            }
                         )
                     }
 
@@ -555,20 +568,45 @@ private fun AdminContent(
                             title = stringResource(R.string.enter_time),
                             dateFormat = uiState.selectedStartDateFormat,
                             timeFormat = uiState.selectedStartTimeFormat,
-                            onDateClick = { onActions(CheckInOrCatatParkirHarianMobilActions.OpenPicker(ActivePicker.START_DATE)) },
-                            onTimeClick = { onActions(CheckInOrCatatParkirHarianMobilActions.OpenPicker(ActivePicker.START_TIME)) }
+                            onDateClick = {
+                                onActions(
+                                    CheckInOrCatatParkirHarianMobilActions.OpenPicker(
+                                        ActivePicker.START_DATE
+                                    )
+                                )
+                            },
+                            onTimeClick = {
+                                onActions(
+                                    CheckInOrCatatParkirHarianMobilActions.OpenPicker(
+                                        ActivePicker.START_TIME
+                                    )
+                                )
+                            }
                         )
 
                         DateTimeInputRow(
                             title = stringResource(R.string.exit_time),
                             dateFormat = uiState.selectedCompletionDateFormat,
                             timeFormat = uiState.selectedCompletionTimeFormat,
-                            onDateClick = { onActions(CheckInOrCatatParkirHarianMobilActions.OpenPicker(ActivePicker.COMPLETION_DATE)) },
-                            onTimeClick = { onActions(CheckInOrCatatParkirHarianMobilActions.OpenPicker(ActivePicker.COMPLETION_TIME)) }
+                            onDateClick = {
+                                onActions(
+                                    CheckInOrCatatParkirHarianMobilActions.OpenPicker(
+                                        ActivePicker.COMPLETION_DATE
+                                    )
+                                )
+                            },
+                            onTimeClick = {
+                                onActions(
+                                    CheckInOrCatatParkirHarianMobilActions.OpenPicker(
+                                        ActivePicker.COMPLETION_TIME
+                                    )
+                                )
+                            }
                         )
 
                         RincianBiayaCardParking(
-                            dailyTariffFormatted = uiState.zonaParkiran?.dailyCosts?.toRupiahFormat() ?: 0L.toRupiahFormat(),
+                            dailyTariffFormatted = uiState.zonaParkiran?.dailyCosts?.toRupiahFormat()
+                                ?: 0L.toRupiahFormat(),
                             durationParking = uiState.durationParking,
                             totalCostFormatted = uiState.totalCostFormatted,
                             isDurationValid = uiState.isDurationValid
@@ -577,7 +615,11 @@ private fun AdminContent(
                         StatusPembayaranParkingCard(
                             selectedStatus = uiState.selectedPaymentStatus,
                             onStatusSelected = { status ->
-                                onActions(CheckInOrCatatParkirHarianMobilActions.UpdateSelectedPaymentStatus(status))
+                                onActions(
+                                    CheckInOrCatatParkirHarianMobilActions.UpdateSelectedPaymentStatus(
+                                        status
+                                    )
+                                )
                             }
                         )
                     }
@@ -589,7 +631,7 @@ private fun AdminContent(
                 }
             }
         }
-   }
+    }
 }
 
 
@@ -602,12 +644,6 @@ private fun VehicleFormSection(
     checkInOrCatatParkirHarianMobilUiState: CheckInOrCatatParkirHarianMobilUiState,
     modifier: Modifier = Modifier
 ) {
-    val coroutineScope = rememberCoroutineScope()
-    val carNameRequester = remember { BringIntoViewRequester() }
-    val carBrandRequester = remember { BringIntoViewRequester() }
-    val numberPlateRequester = remember { BringIntoViewRequester() }
-    val notesRequester = remember { BringIntoViewRequester() }
-
     Column(
         modifier = modifier
             .fillMaxWidth(),
@@ -621,16 +657,7 @@ private fun VehicleFormSection(
         Spacer(Modifier.height(10.dp))
         GeneralTextField(
             modifier = Modifier
-                .fillMaxWidth()
-                .bringIntoViewRequester(numberPlateRequester)
-                .onFocusEvent { focusState ->
-                    if (focusState.isFocused) {
-                        coroutineScope.launch {
-                            delay(500.milliseconds)
-                            numberPlateRequester.bringIntoView()
-                        }
-                    }
-                },
+                .fillMaxWidth(),
             state = numberPlateState,
             isError = checkInOrCatatParkirHarianMobilUiState.isNumberPlateError,
             error = checkInOrCatatParkirHarianMobilUiState.numberPlateError?.asString() ?: "",
@@ -645,16 +672,7 @@ private fun VehicleFormSection(
         Spacer(Modifier.height(5.dp))
         GeneralTextField(
             modifier = Modifier
-                .fillMaxWidth()
-                .bringIntoViewRequester(carNameRequester)
-                .onFocusEvent { focusState ->
-                    if (focusState.isFocused) {
-                        coroutineScope.launch {
-                            delay(500.milliseconds)
-                            carNameRequester.bringIntoView()
-                        }
-                    }
-                },
+                .fillMaxWidth(),
             state = carNameState,
             isError = checkInOrCatatParkirHarianMobilUiState.isCarNameError,
             error = checkInOrCatatParkirHarianMobilUiState.carNameError?.asString() ?: "",
@@ -669,16 +687,7 @@ private fun VehicleFormSection(
         Spacer(Modifier.height(5.dp))
         GeneralTextField(
             modifier = Modifier
-                .fillMaxWidth()
-                .bringIntoViewRequester(carBrandRequester)
-                .onFocusEvent { focusState ->
-                    if (focusState.isFocused) {
-                        coroutineScope.launch {
-                            delay(500.milliseconds)
-                            carBrandRequester.bringIntoView()
-                        }
-                    }
-                },
+                .fillMaxWidth(),
             state = carBrandState,
             isError = checkInOrCatatParkirHarianMobilUiState.isCarBrandError,
             error = checkInOrCatatParkirHarianMobilUiState.carBrandError?.asString() ?: "",
@@ -693,16 +702,7 @@ private fun VehicleFormSection(
         Spacer(Modifier.height(5.dp))
         GeneralTextField(
             modifier = Modifier
-                .fillMaxWidth()
-                .bringIntoViewRequester(notesRequester)
-                .onFocusEvent { focusState ->
-                    if (focusState.isFocused) {
-                        coroutineScope.launch {
-                            delay(500.milliseconds)
-                            notesRequester.bringIntoView()
-                        }
-                    }
-                },
+                .fillMaxWidth(),
             state = notesState,
             isError = false,
             error = "",
