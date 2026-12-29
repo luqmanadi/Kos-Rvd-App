@@ -84,7 +84,7 @@ private fun Exception.toDataError(): DataError {
                                 "Error Code: $code, " +
                                 "Cause: $cause, " +
                                 "Details: $details, " +
-                                "Stack Trace: ${stackTrace.forEach { it.toString() }}," +
+                                "Stack Trace: ${stackTrace.toList()}," +
                                 " Stack Trace String: ${stackTraceToString()}," +
                                 " Stack Trace Elements: ${stackTrace.contentToString()}")
                 }

@@ -36,11 +36,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import com.kosrvd.app.R
 import com.kosrvd.app.core.data.constant.Constant
@@ -328,7 +328,7 @@ private fun DetailProfileContent(
                     action = CardAction.None,
                     content = {
                         Text(
-                            text = detailProfileUi.role.capitalize(Locale.current),
+                            text = detailProfileUi.role.capitalize(LocalLocale.current),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface

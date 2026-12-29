@@ -22,7 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -56,6 +56,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun EditDataProfileScreen(
@@ -603,7 +604,7 @@ fun LazyListScope.contentUpdatePhoneNumber(
                 .onFocusEvent { focusState ->
                     if (focusState.isFocused) {
                         coroutineScope.launch {
-                            delay(500)
+                            delay(500.milliseconds)
                             nomorHpRequester.bringIntoView()
                         }
                     }
@@ -618,7 +619,7 @@ fun LazyListScope.contentUpdatePhoneNumber(
                 keyboardType = KeyboardType.Phone,
             ),
             lineLimits = TextFieldLineLimits.SingleLine,
-            inputTransformation = InputTransformation.maxLength(13),
+            inputTransformation = InputTransformation.maxLengthReject(13),
             focusRequester = nomorHpFocus
         )
     }

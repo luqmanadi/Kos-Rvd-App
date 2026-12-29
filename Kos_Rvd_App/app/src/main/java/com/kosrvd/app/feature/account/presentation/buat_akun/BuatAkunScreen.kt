@@ -26,7 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +40,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -48,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import com.kosrvd.app.R
@@ -426,7 +426,7 @@ fun ContentBuatAkun(
                         keyboardType = KeyboardType.Phone,
                     ),
                     lineLimits = TextFieldLineLimits.SingleLine,
-                    inputTransformation = InputTransformation.maxLength(13),
+                    inputTransformation = InputTransformation.maxLengthReject(13),
                     focusRequester = nomorHpFocus
                 )
 
@@ -563,7 +563,7 @@ private fun ChooseRoleSection(
             roleOptions.forEach { text ->
                 CustomRadioButtonV1(
                     modifier = Modifier.weight(1f),
-                    text = text.capitalize(Locale.current),
+                    text = text.capitalize(LocalLocale.current),
                     selected = text == buatAkunUiState.role,
                     onClick = {
                         buatAkunActions(BuatAkunActions.UpdateSelectRole(text))

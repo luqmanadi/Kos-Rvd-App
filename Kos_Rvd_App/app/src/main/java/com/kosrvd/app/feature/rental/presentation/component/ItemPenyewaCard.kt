@@ -25,10 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastJoinToString
@@ -95,7 +95,7 @@ fun ItemPenyewaCard(
                 text = listPenyewaanUi.rentalStatus,
                 icon = Icons.Filled.Circle,
                 colorText = MaterialTheme.colorScheme.onSurface,
-                colorIcon = if (listPenyewaanUi.rentalStatus.capitalize(Locale.current) == "Aktif") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                colorIcon = if (listPenyewaanUi.rentalStatus.capitalize(LocalLocale.current) == "Aktif") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 sizeIcon = 10.dp,
                 textStyle = MaterialTheme.typography.bodyMedium,
                 spacing = 5.dp

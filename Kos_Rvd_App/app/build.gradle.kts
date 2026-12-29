@@ -35,6 +35,7 @@ android {
     }
     namespace = "com.kosrvd.app"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
 
     defaultConfig {
         applicationId = "com.kosrvd.app"
@@ -97,7 +98,8 @@ android {
         buildConfig = true
     }
     ndkVersion = "30.0.14904198 rc1"
-    buildToolsVersion = "36.0.0"
+    buildToolsVersion = "37.0.0"
+    compileSdkMinor = 2
 }
 
 composeCompiler {
@@ -115,14 +117,12 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.exifinterface)
-    implementation(libs.androidx.material3)
     implementation(libs.androidx.ui.graphics)
 
     // unit test & ui test
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 
     // Jetpack compose

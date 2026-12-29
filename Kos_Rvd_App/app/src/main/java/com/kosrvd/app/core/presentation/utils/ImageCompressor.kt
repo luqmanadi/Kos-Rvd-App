@@ -41,12 +41,12 @@ class ImageCompressor @Inject constructor(
 
                 ensureActive()
 
-                val (compressFormat, extension, outputMimeType) = when(mimeType){
+                val [compressFormat, extension, outputMimeType] = when(mimeType){
                     "image/png" -> Triple(Bitmap.CompressFormat.PNG, "png", "image/png")
                     "image/webp" -> if (Build.VERSION.SDK_INT >= 30){
                         Triple(Bitmap.CompressFormat.WEBP_LOSSLESS, "webp", "image/webp")
                     } else {
-                        Triple(Bitmap.CompressFormat.WEBP, "webp", "image/webp")
+                        Triple(Bitmap.CompressFormat.JPEG, "jpg", "image/jpeg")
                     }
                     else -> Triple(Bitmap.CompressFormat.JPEG, "jpg", "image/jpeg")
                 }

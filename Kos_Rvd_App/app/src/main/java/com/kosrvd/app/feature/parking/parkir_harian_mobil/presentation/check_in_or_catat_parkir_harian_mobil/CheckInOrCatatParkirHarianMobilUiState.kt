@@ -98,13 +98,13 @@ data class CheckInOrCatatParkirHarianMobilUiState(
         get() {
             if (isLoadingPage || isButtonSubmitLoading) return false
 
-            if (zonaParkiran != null && zonaParkiran.isPenuh) return false
-
             val isFormFilled = numberPlate.isNotBlank() && !isNumberPlateError &&
                     carBrand.isNotBlank() && !isCarBrandError &&
                     carName.isNotBlank() && !isCarNameError
 
             if (!isFormFilled) return false
+
+            val isZonaFull = zonaParkiran?.isPenuh == true
 
             return when (role) {
                 Role.ADMIN -> {
@@ -113,7 +113,7 @@ data class CheckInOrCatatParkirHarianMobilUiState(
 
                     when (selectedStatusParking) {
                         ConditionParkingCar.CAR_PARKED -> {
-                            isPenghuniValid && startTimestamp != null
+                            !isZonaFull && isPenghuniValid && startTimestamp != null
                         }
                         ConditionParkingCar.CAR_EXIT -> {
                             val isTimeValid = startTimestamp != null && completionTimestamp != null &&
@@ -125,8 +125,8 @@ data class CheckInOrCatatParkirHarianMobilUiState(
                 }
 
                 Role.PENGHUNI -> {
-                    // Penghuni Wajib berada dalam radius
-                    locationBannerState is LocationBannerState.InsideRadius
+                    // Penghuni Wajib ada kuota dan berada dalam radius
+                    !isZonaFull && locationBannerState is LocationBannerState.InsideRadius
                 }
 
                 Role.EMPTY -> false
